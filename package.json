@@ -1,0 +1,23 @@
+{
+  "name": "a-mdui-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "build:demo": "vite build apps/demo",
+    "preview": "vite preview apps/demo",
+    "test": "vitest run",
+    "dev": "vite apps/demo",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.14.5",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}
