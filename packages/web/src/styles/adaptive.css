@@ -1,0 +1,639 @@
+/**
+ * MarkdownUI Adaptive Layout Engine (Section 4 & ADR 003/004/005)
+ * Driven by CSS Container Queries & CSS Grid.
+ */
+
+/* Container Query context for adaptive layouts */
+a-mdui,
+markdown-view,
+.mdui-container {
+  display: block;
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 var(--mdui-container-padding, 16px) var(--mdui-container-padding, 16px) var(--mdui-container-padding, 16px);
+  padding-top: 0 !important;
+  padding-left: var(--mdui-container-padding, 16px) !important;
+  padding-right: var(--mdui-container-padding, 16px) !important;
+  background-color: transparent;
+}
+
+/* ==========================================================================
+   MarkdownView Padding Container Support (matching iOS .markdownPadding())
+   ========================================================================== */
+a-mdui[markdown-padding],
+a-mdui.mdui-padded,
+markdown-view[markdown-padding],
+markdown-view.mdui-padded {
+  padding: 0 var(--mdui-container-padding, 16px) var(--mdui-container-padding, 16px) var(--mdui-container-padding, 16px);
+  padding-top: 0 !important;
+  padding-left: var(--mdui-container-padding, 16px) !important;
+  padding-right: var(--mdui-container-padding, 16px) !important;
+  box-sizing: border-box;
+}
+
+a-mdui[markdown-padding="false"],
+a-mdui[markdown-padding="0"],
+a-mdui[markdown-padding="none"],
+a-mdui.mdui-no-padding,
+markdown-view[markdown-padding="false"],
+markdown-view[markdown-padding="0"],
+markdown-view[markdown-padding="none"],
+markdown-view.mdui-no-padding {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  padding-top: 0 !important;
+}
+
+a-mdui [data-layout-bleed],
+a-mdui .mdui-bleed,
+a-mdui[markdown-padding] [data-layout-bleed],
+a-mdui[markdown-padding] .mdui-bleed,
+a-mdui.mdui-padded [data-layout-bleed],
+a-mdui.mdui-padded .mdui-bleed,
+markdown-view [data-layout-bleed],
+markdown-view .mdui-bleed,
+markdown-view[markdown-padding] [data-layout-bleed],
+markdown-view[markdown-padding] .mdui-bleed,
+markdown-view.mdui-padded [data-layout-bleed],
+markdown-view.mdui-padded .mdui-bleed {
+  margin-left: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+  margin-right: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+  width: calc(100% + 2 * var(--mdui-container-padding, 16px)) !important;
+  max-width: none !important;
+}
+
+a-mdui[markdown-padding="false"] [data-layout-bleed],
+a-mdui[markdown-padding="false"] .mdui-bleed,
+a-mdui.mdui-no-padding [data-layout-bleed],
+a-mdui.mdui-no-padding .mdui-bleed,
+markdown-view[markdown-padding="false"] [data-layout-bleed],
+markdown-view[markdown-padding="false"] .mdui-bleed,
+markdown-view.mdui-no-padding [data-layout-bleed],
+markdown-view.mdui-no-padding .mdui-bleed {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+}
+
+a-mdui > .mdui-hero:first-child,
+a-mdui[markdown-padding] > .mdui-hero:first-child,
+a-mdui.mdui-padded > .mdui-hero:first-child,
+markdown-view > .mdui-hero:first-child,
+markdown-view[markdown-padding] > .mdui-hero:first-child,
+markdown-view.mdui-padded > .mdui-hero:first-child {
+  margin-top: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+}
+
+/* ==========================================================================
+   4.1 Inner Width Resolution & Clamping Ergonomics (iOS Adaptive Parity)
+   ========================================================================== */
+/* Document Root: Center aligned with optimal reading/character measure (65-75ch / default 720px) */
+.mdui-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdui-spacing, 16px);
+  width: 100%;
+  max-width: var(--mdui-resolved-container-width, var(--mdui-max-paragraph-width, 720px));
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.mdui-root > * {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mdui-prose,
+.mdui-paragraph,
+.mdui-heading {
+  max-width: var(--mdui-max-paragraph-width, 720px);
+  box-sizing: border-box;
+}
+
+a-mdui > .mdui-heading,
+a-mdui > .mdui-paragraph,
+a-mdui > .mdui-prose,
+markdown-view > .mdui-heading,
+markdown-view > .mdui-paragraph,
+markdown-view > .mdui-prose,
+.mdui-root > .mdui-heading,
+.mdui-root > .mdui-paragraph,
+.mdui-root > .mdui-prose {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+  text-align: left;
+}
+
+/* Root level cards clamp to standard content measure on desktop, and occupy full width with zero outside padding */
+a-mdui > .mdui-card,
+a-mdui > .mdui-card-neutral,
+a-mdui > .mdui-row,
+a-mdui > .mdui-auto,
+a-mdui > .mdui-grid,
+a-mdui > .mdui-flow,
+markdown-view > .mdui-card,
+.mdui-root > .mdui-card,
+markdown-view > .mdui-card-neutral,
+.mdui-root > .mdui-card-neutral,
+markdown-view > .mdui-row,
+markdown-view > .mdui-auto,
+markdown-view > .mdui-grid,
+markdown-view > .mdui-flow,
+.mdui-root > .mdui-row,
+.mdui-root > .mdui-auto,
+.mdui-root > .mdui-grid,
+.mdui-root > .mdui-flow {
+  max-width: var(--mdui-max-paragraph-width, 720px);
+  width: 100%;
+  margin-inline: 0;
+  box-sizing: border-box;
+}
+
+a-mdui > .mdui-divider,
+markdown-view > .mdui-divider,
+.mdui-root > .mdui-divider {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+/* Vertical Form controls & Selection Options clamp to modal form measure (540px) and align left */
+.mdui-form-vertical,
+.mdui-input-wrapper {
+  max-width: var(--mdui-max-input-width, 540px);
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+  box-sizing: border-box;
+  width: 100%;
+  align-self: flex-start;
+}
+
+/* Selection options (singleSelection, selections, radio, checkbox cards) explicitly left-aligned */
+.mdui-input-single-selection,
+.mdui-input-selections,
+.mdui-input-card-selection,
+.mdui-input-inline-selection {
+  margin-inline-start: 0 !important;
+  margin-inline-end: auto !important;
+  align-self: flex-start !important;
+  text-align: left;
+}
+
+/* Inside horizontal rows or grids, inputs and paragraphs fill allocated cell */
+.mdui-row .mdui-input-wrapper,
+.mdui-flow .mdui-input-wrapper,
+.mdui-grid .mdui-input-wrapper,
+.mdui-auto .mdui-input-wrapper,
+.mdui-row .mdui-prose,
+.mdui-flow .mdui-prose,
+.mdui-grid .mdui-prose {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+/* ==========================================================================
+   4.2 Full-Bleed Breakout (ADR 003 & iOS Adaptive Parity)
+   ========================================================================== */
+/* On contained / wide screens (>= 720px), hero banners and full-bleed items stay contained in the center column with rounded corners */
+@container (min-width: 720px) {
+  .mdui-root > [data-layout-bleed],
+  .mdui-root > .mdui-bleed {
+    margin-inline: 0 !important;
+    inline-size: 100% !important;
+    max-inline-size: 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .mdui-root > .mdui-hero {
+    border-radius: 16px !important;
+  }
+}
+
+a-mdui:not([data-screen-class="compact"]) .mdui-root > [data-layout-bleed],
+a-mdui:not([data-screen-class="compact"]) .mdui-root > .mdui-bleed,
+markdown-view:not([data-screen-class="compact"]) .mdui-root > [data-layout-bleed],
+markdown-view:not([data-screen-class="compact"]) .mdui-root > .mdui-bleed {
+  margin-inline: 0 !important;
+  inline-size: 100% !important;
+  max-inline-size: 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+a-mdui:not([data-screen-class="compact"]) .mdui-root > .mdui-hero,
+markdown-view:not([data-screen-class="compact"]) .mdui-root > .mdui-hero {
+  border-radius: 16px !important;
+}
+
+/* On compact screens (< 720px), breakout expands edge-to-edge escaping container padding */
+@container (max-width: 719px) {
+  a-mdui[markdown-padding] [data-layout-bleed],
+  a-mdui[markdown-padding] .mdui-bleed,
+  a-mdui.mdui-padded [data-layout-bleed],
+  a-mdui.mdui-padded .mdui-bleed,
+  markdown-view[markdown-padding] [data-layout-bleed],
+  markdown-view[markdown-padding] .mdui-bleed,
+  markdown-view.mdui-padded [data-layout-bleed],
+  markdown-view.mdui-padded .mdui-bleed {
+    margin-left: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+    margin-right: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+    width: calc(100% + 2 * var(--mdui-container-padding, 16px)) !important;
+    max-width: none !important;
+  }
+
+  .mdui-hero {
+    border-radius: 0 !important;
+  }
+}
+
+a-mdui[data-screen-class="compact"] [data-layout-bleed],
+a-mdui[data-screen-class="compact"] .mdui-bleed,
+markdown-view[data-screen-class="compact"] [data-layout-bleed],
+markdown-view[data-screen-class="compact"] .mdui-bleed {
+  margin-left: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+  margin-right: calc(-1 * var(--mdui-container-padding, 16px)) !important;
+  width: calc(100% + 2 * var(--mdui-container-padding, 16px)) !important;
+  max-width: none !important;
+}
+
+a-mdui[data-screen-class="compact"] .mdui-hero,
+markdown-view[data-screen-class="compact"] .mdui-hero {
+  border-radius: 0 !important;
+}
+
+/* ==========================================================================
+   4.2 Container-Following (ADR 003)
+   ========================================================================== */
+[data-layout-follow],
+.mdui-follow {
+  max-width: var(--mdui-max-paragraph-width, 720px);
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Inside cards, container-following items fill card width */
+.mdui-card [data-layout-follow],
+.mdui-card .mdui-follow {
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   4.3 Auto-Flex Layout Algorithm (ADR 004)
+   ========================================================================== */
+.mdui-auto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mdui-spacing, 16px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Items requiring <= 70% share rows with even flex-grow (Option B) */
+.mdui-auto > * {
+  flex: 1 1 260px;
+  box-sizing: border-box;
+}
+
+/* Items marked wide take full row (70% rule) */
+.mdui-auto > [data-auto-wide="true"] {
+  flex: 1 1 100%;
+}
+
+/* ==========================================================================
+   4.4 Autonomous Responsive Grid Algorithm
+   ========================================================================== */
+.mdui-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: var(--mdui-spacing, 16px);
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mdui-grid > .mdui-card,
+.mdui-grid > * > .mdui-card {
+  padding: var(--mdui-grid-card-padding, 18px 20px);
+  gap: var(--mdui-grid-card-gap, 10px);
+}
+
+/* ==========================================================================
+   Horizontal Rows & Flow Layouts
+   ========================================================================== */
+.mdui-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mdui-spacing, 16px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mdui-card.mdui-row,
+.mdui-row.mdui-card {
+  flex-direction: row;
+  align-items: center;
+  padding: var(--mdui-row-card-padding, 14px 18px);
+}
+
+/* Inside horizontal rows, cards and skeletons share row space evenly */
+.mdui-row > .mdui-skeleton,
+.mdui-row > .mdui-card {
+  flex: 1 1 0;
+  min-width: 220px;
+}
+
+/* Inside horizontal rows, inputs share row space evenly */
+.mdui-row > .mdui-input-wrapper {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.mdui-row > .mdui-input-wrapper.mdui-input-card-selection {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  align-self: stretch;
+}
+
+.mdui-row > .mdui-input-wrapper.mdui-input-card-selection .mdui-selection-card {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.mdui-row > .mdui-input-wrapper.mdui-input-inline-selection {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.mdui-flow {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mdui-spacing-sm, 8px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* In rows & flow: hug content */
+.mdui-row .mdui-action-btn,
+.mdui-flow .mdui-action-btn,
+.mdui-flow > .mdui-action-btn,
+.mdui-flow > .mdui-loop-container > .mdui-action-btn,
+.mdui-card .mdui-flow .mdui-action-btn,
+.mdui-column .mdui-flow .mdui-action-btn {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+
+/* Flow chips / tags (::: card inside ::: flow) */
+.mdui-flow .mdui-card,
+.mdui-flow > .mdui-card,
+.mdui-flow > .mdui-loop-container > .mdui-card,
+.mdui-card .mdui-flow .mdui-card,
+.mdui-column .mdui-flow .mdui-card {
+  padding: 6px 14px;
+  border-radius: var(--mdui-radius-button, 999px);
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0;
+  gap: 6px;
+  box-shadow: none;
+  background-color: var(--mdui-color-card-bg);
+  border: 1px solid var(--mdui-color-card-border);
+  transition: all 0.15s ease;
+  user-select: none;
+  flex: 0 0 auto !important;
+}
+
+.mdui-flow .mdui-card:hover,
+.mdui-flow > .mdui-loop-container > .mdui-card:hover,
+.mdui-card .mdui-flow .mdui-card:hover,
+.mdui-column .mdui-flow .mdui-card:hover {
+  border-color: var(--mdui-color-primary, #3b82f6);
+  transform: translateY(-1px);
+}
+
+.mdui-flow .mdui-card p,
+.mdui-flow .mdui-card .mdui-paragraph {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: 1.3;
+  width: auto;
+  white-space: nowrap;
+}
+
+/* Direct paragraph items inside flow */
+.mdui-flow > p,
+.mdui-flow > .mdui-paragraph,
+.mdui-flow > .mdui-loop-container > p,
+.mdui-flow > .mdui-loop-container > .mdui-paragraph {
+  margin: 0;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Direct lists inside flow */
+.mdui-flow > .mdui-list,
+.mdui-flow .mdui-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-left: 0;
+  list-style: none;
+  gap: var(--mdui-spacing-sm, 8px);
+  margin: 0;
+  width: 100%;
+}
+
+.mdui-flow .mdui-list-item {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Inputs inside flow layout hug their content instead of stretching to 540px */
+.mdui-flow .mdui-input-wrapper,
+.mdui-flow > .mdui-loop-container > .mdui-input-wrapper {
+  width: auto !important;
+  max-width: 100%;
+  margin-inline: 0;
+  margin: 0;
+  flex: 0 0 auto !important;
+}
+
+.mdui-flow .mdui-input-wrapper.mdui-input-card-selection,
+.mdui-flow .mdui-input-wrapper.mdui-input-inline-selection,
+.mdui-flow > .mdui-loop-container > .mdui-input-wrapper.mdui-input-card-selection,
+.mdui-flow > .mdui-loop-container > .mdui-input-wrapper.mdui-input-inline-selection {
+  width: auto !important;
+  margin: 0;
+  flex: 0 0 auto !important;
+}
+
+.mdui-flow .mdui-selection-card,
+.mdui-flow > .mdui-loop-container .mdui-selection-card {
+  padding: 6px 14px;
+  border-radius: var(--mdui-radius-button, 999px);
+  width: auto !important;
+  min-height: 38px;
+  margin: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  flex: 0 0 auto !important;
+}
+
+.mdui-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mdui-spacing, 16px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* In horizontal rows, columns take remaining space instead of forcing 100% width and wrapping */
+.mdui-row > .mdui-column {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+  gap: 6px;
+}
+
+/* Row with image thumbnail and content: stay side-by-side without wrapping */
+.mdui-row:has(> .mdui-image) {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* Actions or steppers row inside a column */
+.mdui-column > .mdui-row {
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* In cards & columns, text elements and inputs align to start and don't center margin-inline */
+.mdui-column .mdui-heading,
+.mdui-column .mdui-paragraph,
+.mdui-column .mdui-prose,
+.mdui-column .mdui-input-wrapper,
+.mdui-card .mdui-heading,
+.mdui-card .mdui-paragraph,
+.mdui-card .mdui-prose,
+.mdui-card .mdui-input-wrapper {
+  margin-inline: 0;
+  max-width: 100%;
+  padding-inline: 0;
+}
+
+.mdui-card .mdui-card:not(.mdui-flow *),
+.mdui-card .mdui-row,
+.mdui-card .mdui-auto,
+.mdui-card .mdui-grid,
+.mdui-card .mdui-flow,
+.mdui-column .mdui-card:not(.mdui-flow *),
+.mdui-column .mdui-row,
+.mdui-column .mdui-auto,
+.mdui-column .mdui-grid,
+.mdui-column .mdui-flow {
+  max-width: 100%;
+  width: 100%;
+  margin-inline: 0;
+}
+
+.mdui-card .mdui-paragraph > strong:first-child:only-of-type {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--mdui-color-text);
+}
+
+/* ==========================================================================
+   Action Button Widths (ADR 014)
+   ========================================================================== */
+/* In grids: expand to fill cell */
+.mdui-grid .mdui-action-btn {
+  width: 100%;
+}
+
+/* In cards: primary & secondary CTAs expand full card width, unless inside a row or flow */
+.mdui-card:not(.mdui-row):not(.mdui-flow) > .mdui-action-btn-primary,
+.mdui-card:not(.mdui-row):not(.mdui-flow) > .mdui-action-btn-destructive {
+  width: 100%;
+}
+
+.mdui-row > .mdui-action-btn,
+.mdui-row.mdui-card > .mdui-action-btn,
+.mdui-card.mdui-row > .mdui-action-btn,
+.mdui-flow > .mdui-action-btn,
+.mdui-flow.mdui-card > .mdui-action-btn,
+.mdui-card.mdui-flow > .mdui-action-btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+/* Ghost buttons hug content */
+.mdui-action-btn-ghost,
+.mdui-action-btn-plain {
+  width: auto;
+}
+
+/* Equal 50/50 flex-grow buttons */
+.mdui-action-row[data-equal-split="true"] > .mdui-action-btn {
+  flex: 1 1 0;
+  width: 100%;
+}
+
+/* Action spacers expand */
+.mdui-action-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Block spacers expand in rows and vertical stacks */
+.mdui-spacer {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(--mdui-spacing, 16px);
+  box-sizing: border-box;
+}
+
+.mdui-row > .mdui-spacer {
+  min-height: 0;
+  min-width: 0;
+  height: auto;
+}
+
+.mdui-column > .mdui-spacer,
+.mdui-card > .mdui-spacer {
+  min-height: 0;
+  min-width: 0;
+  width: auto;
+}

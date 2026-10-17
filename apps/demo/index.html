@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarkdownUI Studio — Interactive Multi-App Showcase & Workbench</title>
+  <meta name="description" content="Production interactive demo workbench showcasing real-world MarkdownUI applications: Retail Checkout, CloudPulse Analytics Dashboard, Native Charts, Sprint Task Tracker, and more.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./demo.css">
+  <script>
+    // Helpful guide if opened via file:// directly
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', () => {
+        const wrapper = document.getElementById('preview-canvas-wrapper');
+        if (wrapper) {
+          const banner = document.createElement('div');
+          banner.style.cssText = 'padding: 1.5rem 2rem; margin: 2rem auto; max-width: 680px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 12px; color: #fecaca; font-family: Inter, sans-serif; line-height: 1.6; z-index: 10; position: relative;';
+          banner.innerHTML = '<h3 style="color:#f87171;margin-top:0;font-size:1.15rem;display:flex;align-items:center;gap:8px;">⚠️ Local Dev Server Required</h3>' +
+            '<p style="margin:0.5rem 0;">You have opened <code>apps/demo/index.html</code> directly via the <code>file://</code> protocol. Modern web apps with TypeScript modules and reactive components cannot execute directly off disk due to browser security restrictions.</p>' +
+            '<div style="background:rgba(0,0,0,0.3);padding:1rem;border-radius:8px;margin:1rem 0;">' +
+            '<p style="margin:0 0 0.5rem 0;font-weight:600;color:#67e8f9;">To run and view the live MarkdownUI Studio:</p>' +
+            '<code style="display:block;background:#0f172a;color:#38bdf8;padding:8px 12px;border-radius:6px;font-family:JetBrains Mono,monospace;font-size:0.9rem;">npm run dev</code>' +
+            '<p style="margin:0.75rem 0 0 0;">Then navigate in your browser to: <a href="http://localhost:5173" style="color:#60a5fa;font-weight:600;text-decoration:underline;">http://localhost:5173</a></p>' +
+            '</div>';
+          wrapper.prepend(banner);
+        }
+      });
+    }
+  </script>
+</head>
+<body class="theme-dark">
+  <!-- Studio Header -->
+  <header class="studio-header">
+    <div class="header-left">
+      <div class="brand-badge">
+        <div class="logo-mark">✦</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>MarkdownUI <span>Studio</span></h1>
+            <span class="version-tag">v2.0 Web</span>
+          </div>
+          <p class="brand-subtitle">Universal Autonomous Layout • Reactive Web Engine</p>
+        </div>
+      </div>
+
+      <!-- Document Switcher Dropdown -->
+      <div class="doc-selector-wrapper">
+        <label for="doc-select" class="visually-hidden">Select Application Showcase:</label>
+        <div class="custom-select-container">
+          <span class="select-icon">📂</span>
+          <select id="doc-select" class="doc-select" title="Switch MarkdownUI Showcase">
+            <option value="checkout" selected>🛍️ Retail Checkout (Checkout.mdui)</option>
+            <option value="dashboard">📊 Executive Telemetry (Dashboard.mdui)</option>
+            <option value="charts">📈 Interactive Visualizations (Charts.mdui)</option>
+            <option value="todo">✅ Sprint Task Tracker (Todo.mdui)</option>
+            <option value="albums">🎵 Family Album Collection (AlbumSample.mdui)</option>
+            <option value="sample">🛰️ Broadband Store (Sample.mdui)</option>
+            <option value="examples">🧭 Case Studies Hub (Examples.mdui)</option>
+            <option value="showcase">🚀 Master Feature Showcase (Showcase.mdui)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center View Mode Segmented Controls -->
+    <div class="view-mode-toolbar">
+      <button type="button" class="btn-view-mode active" data-view="split" title="Side-by-side Editor & Preview">
+        <span class="view-icon">🌗</span> Split
+      </button>
+      <button type="button" class="btn-view-mode" data-view="preview" title="Full-screen Live Render Canvas">
+        <span class="view-icon">🖥️</span> Preview
+      </button>
+      <button type="button" class="btn-view-mode" data-view="source" title="Full-screen Document Source">
+        <span class="view-icon">📝</span> Source
+      </button>
+    </div>
+
+    <!-- Right Header Tools -->
+    <div class="header-right">
+      <!-- Quick Theme Preset Picker -->
+      <div class="preset-picker-group">
+        <label for="theme-preset-select" class="picker-label">Theme:</label>
+        <select id="theme-preset-select" class="theme-select" title="Switch Theme Preset">
+          <option value="default">Default Indigo</option>
+          <option value="dark" selected>Cyberpunk Dark</option>
+          <option value="fintech">Fintech Emerald</option>
+          <option value="sunset">Sunset Coral</option>
+          <option value="nordic">Nordic Slate</option>
+          <option value="amethyst">Royal Amethyst</option>
+        </select>
+      </div>
+
+      <!-- Quick Brand Hue Color Picker -->
+      <div class="color-picker-group" title="Live Primary Brand Hue">
+        <input type="color" id="brand-color-picker" value="#3b82f6" aria-label="Brand primary color">
+      </div>
+
+      <!-- Brand Studio Drawer Toggle -->
+      <button type="button" id="btn-toggle-studio" class="btn-studio-toggle" title="Open Design System Studio">
+        <span class="gear-icon">⚙️</span>
+        <span class="studio-text">Studio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workbench Split Grid -->
+  <main class="workbench-container view-split" id="workbench">
+    <!-- Left Pane: Document Source & State/Event Inspector -->
+    <section class="editor-pane" id="editor-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <div class="mac-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <span class="file-name" id="current-filename">Checkout.mdui</span>
+          <span class="file-meta" id="file-meta">236 lines • 7.8 KB</span>
+        </div>
+        <div class="pane-actions">
+          <span class="compile-badge" id="ast-latency">⚡ 1.1ms AST</span>
+          <button type="button" id="btn-copy-src" class="btn-icon" title="Copy Source Code">📋 Copy</button>
+          <button type="button" id="btn-reset-doc" class="btn-icon" title="Reset to Original Template">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- Code Textarea -->
+      <div class="editor-area-wrapper">
+        <textarea id="markdown-source" spellcheck="false" placeholder="Write or paste your MarkdownUI document here..."></textarea>
+      </div>
+
+      <!-- Bottom Tabs: Live State & Activity Log -->
+      <div class="bottom-inspector-pane">
+        <div class="inspector-tabs">
+          <button type="button" class="tab-btn active" data-tab="state">
+            <span>Live State</span>
+            <span class="tab-counter" id="state-count">0 keys</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="events">
+            <span>Action Stream</span>
+            <span class="tab-counter" id="event-count">0 events</span>
+          </button>
+          <div class="tab-spacer"></div>
+          <button type="button" id="btn-reset-state" class="btn-mini" title="Reset all state variables">Reset State</button>
+          <button type="button" id="btn-clear-events" class="btn-mini" style="display:none;" title="Clear event stream">Clear Log</button>
+        </div>
+
+        <!-- State Tab Content -->
+        <div class="tab-content active" id="tab-state">
+          <pre id="state-json" class="json-display"></pre>
+        </div>
+
+        <!-- Events Tab Content -->
+        <div class="tab-content" id="tab-events">
+          <div id="events-list" class="events-stream-list">
+            <div class="empty-events-notice">No user actions fired yet. Interact with the rendered view to see real-time triggers.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Pane: Live Render Canvas -->
+    <section class="preview-pane" id="preview-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span class="pulse-indicator"></span>
+          <span class="render-label">LIVE APP RUNTIME</span>
+          <span class="doc-badge" id="render-doc-title">Retail Checkout Flow</span>
+        </div>
+        <div class="pane-actions">
+          <div class="action-toast" id="action-toast">Ready for interaction</div>
+        </div>
+      </div>
+
+      <div class="preview-canvas-wrapper" id="preview-canvas-wrapper">
+        <a-mdui id="app-view" markdown-padding></a-mdui>
+      </div>
+    </section>
+  </main>
+
+  <!-- Slide-Over Brand Studio Customizer Drawer -->
+  <aside class="studio-drawer" id="studio-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title-row">
+        <span class="drawer-icon">🎨</span>
+        <h3>Brand & Style Customizer</h3>
+      </div>
+      <button type="button" id="btn-close-studio" class="btn-close-drawer" aria-label="Close Studio">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <h4>Color Palette Presets</h4>
+        <div class="preset-cards-grid">
+          <button type="button" class="preset-chip" data-preset="default">
+            <span class="chip-color" style="background:#2563eb"></span>
+            <span>Default Indigo</span>
+          </button>
+          <button type="button" class="preset-chip active" data-preset="dark">
+            <span class="chip-color" style="background:#3b82f6"></span>
+            <span>Cyberpunk Dark</span>
+          </button>
+          <button type="button" class="preset-chip" data-preset="fintech">
+            <span class="chip-color" style="background:#059669"></span>
+            <span>Fintech Emerald</span>
+          </button>
+          <button type="button" class="preset-chip" data-preset="sunset">
+            <span class="chip-color" style="background:#f97316"></span>
+            <span>Sunset Coral</span>
+          </button>
+          <button type="button" class="preset-chip" data-preset="nordic">
+            <span class="chip-color" style="background:#475569"></span>
+            <span>Nordic Slate</span>
+          </button>
+          <button type="button" class="preset-chip" data-preset="amethyst">
+            <span class="chip-color" style="background:#8b5cf6"></span>
+            <span>Royal Amethyst</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Surface Appearance</h4>
+        <div class="surface-toggle-row">
+          <label class="toggle-option">
+            <input type="radio" name="surface-mode" value="dark" checked>
+            <span>🌙 Dark Mode</span>
+          </label>
+          <label class="toggle-option">
+            <input type="radio" name="surface-mode" value="light">
+            <span>☀️ Light Mode</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Geometry & Sizing</h4>
+        <div class="slider-field">
+          <div class="slider-label-row">
+            <label for="drawer-card-radius">Card Border Radius</label>
+            <span id="drawer-card-radius-val" class="slider-val-tag">16px</span>
+          </div>
+          <input type="range" id="drawer-card-radius" min="0" max="32" value="16" step="2">
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-label-row">
+            <label for="drawer-btn-radius">Button Border Radius</label>
+            <span id="drawer-btn-radius-val" class="slider-val-tag">10px</span>
+          </div>
+          <input type="range" id="drawer-btn-radius" min="0" max="99" value="10" step="2">
+        </div>
+
+        <div class="slider-field">
+          <div class="slider-label-row">
+            <label for="drawer-container-width">Canvas Max Width</label>
+            <span id="drawer-width-val" class="slider-val-tag">880px</span>
+          </div>
+          <input type="range" id="drawer-container-width" min="600" max="1200" value="880" step="20">
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>CSS Variable Live Export</h4>
+        <pre class="css-tokens-preview" id="css-tokens-preview"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

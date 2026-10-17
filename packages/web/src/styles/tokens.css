@@ -1,0 +1,333 @@
+/**
+ * MarkdownUI Core Design Tokens (--mdui-*)
+ * All tokens can be overridden by the consuming application at :root,
+ * at a container class level, or inline on <markdown-view>.
+ */
+
+:root,
+a-mdui,
+markdown-view,
+.mdui-root:not(a-mdui *):not(markdown-view *) {
+  /* ==========================================================================
+     Color System (Adaptive Light/Dark Palette)
+     ========================================================================== */
+  --mdui-color-primary: #2563eb;
+  --mdui-color-primary-hover: #1d4ed8;
+  --mdui-color-primary-text: #ffffff;
+  
+  --mdui-color-secondary: #f1f5f9;
+  --mdui-color-secondary-hover: #e2e8f0;
+  --mdui-color-secondary-text: #0f172a;
+  
+  --mdui-color-destructive: #ef4444;
+  --mdui-color-destructive-hover: #dc2626;
+  --mdui-color-destructive-text: #ffffff;
+
+  --mdui-color-background: #ffffff;
+  --mdui-color-surface: #ffffff;
+  --mdui-color-surface-subtle: #f8fafc;
+  
+  --mdui-color-border: #e2e8f0;
+  --mdui-color-border-subtle: #f1f5f9;
+
+  --mdui-color-text: #0f172a;
+  --mdui-color-heading: #0f172a;
+  --mdui-color-text-muted: #64748b;
+  --mdui-color-text-tertiary: #94a3b8;
+
+  --mdui-color-success: #10b981;
+  --mdui-color-success-bg: #ecfdf5;
+  --mdui-color-success-border: #a7f3d0;
+  --mdui-color-success-text: #065f46;
+
+  --mdui-color-warning: #f59e0b;
+  --mdui-color-warning-bg: #fffbeb;
+  --mdui-color-warning-border: #fde68a;
+  --mdui-color-warning-text: #92400e;
+
+  --mdui-color-info: #0284c7;
+  --mdui-color-info-bg: #f0f9ff;
+  --mdui-color-info-border: #bae6fd;
+  --mdui-color-info-text: #0369a1;
+
+  --mdui-color-accent: #6366f1;
+
+  --mdui-color-card-bg: #ffffff;
+  --mdui-color-card-border: #e2e8f0;
+
+  --mdui-color-code-bg: #0f172a;
+  --mdui-color-code-text: #f8fafc;
+
+  --mdui-shimmer-base: #e2e8f0;
+  --mdui-shimmer-highlight: #ffffff;
+
+  /* ==========================================================================
+     Typography
+     ========================================================================== */
+  --mdui-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mdui-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  
+  --mdui-font-size-base: 16px;
+  --mdui-line-height: 1.6;
+
+  --mdui-font-size-h1: 2.25rem;
+  --mdui-font-size-h2: 1.875rem;
+  --mdui-font-size-h3: 1.5rem;
+  --mdui-font-size-h4: 1.25rem;
+  --mdui-font-size-h5: 1.125rem;
+  --mdui-font-size-h6: 1rem;
+  
+  --mdui-font-weight-normal: 400;
+  --mdui-font-weight-medium: 500;
+  --mdui-font-weight-semibold: 600;
+  --mdui-font-weight-bold: 700;
+
+  /* ==========================================================================
+     Spacing & Ergonomics (ADR 005)
+     ========================================================================== */
+  --mdui-spacing: 16px;
+  --mdui-spacing-xs: 4px;
+  --mdui-spacing-sm: 8px;
+  --mdui-spacing-md: 16px;
+  --mdui-spacing-lg: 24px;
+  --mdui-spacing-xl: 32px;
+  --mdui-container-padding: 16px;
+
+  --mdui-max-paragraph-width: 720px;
+  --mdui-max-input-width: 540px;
+
+  /* ==========================================================================
+     Borders & Radii
+     ========================================================================== */
+  --mdui-radius-card: 12px;
+  --mdui-radius-button: 8px;
+  --mdui-radius-input: 8px;
+  --mdui-radius-badge: 9999px;
+  --mdui-radius-code: 8px;
+
+  /* ==========================================================================
+     Shadows
+     ========================================================================== */
+  --mdui-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --mdui-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --mdui-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --mdui-shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+
+  /* ==========================================================================
+     Component-Level Override Hooks
+     ========================================================================== */
+  --mdui-action-padding: 10px 20px;
+  --mdui-action-font-size: 0.95rem;
+  --mdui-action-font-weight: 600;
+
+  --mdui-card-padding: 16px;
+  --mdui-card-gap: 16px;
+  --mdui-grid-card-padding: 18px 20px;
+  --mdui-grid-card-gap: 12px;
+
+  --mdui-input-padding: 10px 14px;
+  --mdui-input-bg: #f1f5f9;
+  --mdui-input-border: #e2e8f0;
+  --mdui-input-focus-border: var(--mdui-color-primary);
+  --mdui-input-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.15);
+
+  --mdui-table-cell-padding: 12px 16px;
+  --mdui-table-header-bg: #f8fafc;
+  --mdui-table-row-hover: #f1f5f9;
+
+  --mdui-metric-numeral-size: 1.75rem;
+  --mdui-metric-numeral-weight: 700;
+  --mdui-metric-pill-padding: 3px 8px;
+  --mdui-metric-pill-font-size: 0.75rem;
+
+  --mdui-accordion-header-padding: 14px 18px;
+  --mdui-accordion-border: #e2e8f0;
+
+  --mdui-divider-color: #e2e8f0;
+  --mdui-divider-height: 1px;
+  --mdui-divider-margin: 0;
+
+  --mdui-heading-margin-top: 8px;
+  --mdui-heading-margin-bottom: 4px;
+}
+
+/* Dark mode theme token overrides when applied */
+.mdui-theme-dark,
+[data-mdui-theme="dark"],
+body.theme-dark,
+.theme-dark,
+[data-theme="dark"],
+[data-color-mode="dark"],
+[color-scheme="dark"],
+.dark {
+  --mdui-color-primary: #3b82f6;
+  --mdui-color-primary-hover: #60a5fa;
+  --mdui-color-primary-text: #ffffff;
+
+  --mdui-color-secondary: #1e293b;
+  --mdui-color-secondary-hover: #334155;
+  --mdui-color-secondary-text: #f8fafc;
+
+  --mdui-color-background: #0f172a;
+  --mdui-color-surface: #1e293b;
+  --mdui-color-surface-subtle: #0f172a;
+
+  --mdui-color-border: #334155;
+  --mdui-color-border-subtle: #1e293b;
+
+  --mdui-color-text: #f8fafc;
+  --mdui-color-heading: #f8fafc;
+  --mdui-color-text-muted: #94a3b8;
+  --mdui-color-text-tertiary: #64748b;
+
+  --mdui-color-card-bg: #1e293b;
+  --mdui-color-card-border: #334155;
+
+  --mdui-input-bg: #0f172a;
+  --mdui-input-border: #334155;
+
+  --mdui-table-header-bg: #1e293b;
+  --mdui-table-row-hover: #334155;
+
+  --mdui-accordion-border: #334155;
+  --mdui-divider-color: #334155;
+
+  --mdui-shimmer-base: #243044;
+  --mdui-shimmer-highlight: #3b4d66;
+
+  --mdui-color-success-bg: rgba(16, 185, 129, 0.15);
+  --mdui-color-success-border: rgba(16, 185, 129, 0.35);
+  --mdui-color-success-text: #6ee7b7;
+
+  --mdui-color-warning-bg: rgba(245, 158, 11, 0.15);
+  --mdui-color-warning-border: rgba(245, 158, 11, 0.35);
+  --mdui-color-warning-text: #fde68a;
+
+  --mdui-color-danger-bg: rgba(239, 68, 68, 0.15);
+  --mdui-color-danger-border: rgba(239, 68, 68, 0.35);
+  --mdui-color-danger-text: #fca5a5;
+}
+
+/* Ensure a-mdui and markdown-view inside dark containers adopts dark tokens when not explicitly forced to light */
+.theme-dark a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+body.theme-dark a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-theme="dark"] a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-color-mode="dark"] a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[color-scheme="dark"] a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+.dark a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+.theme-dark markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+body.theme-dark markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-theme="dark"] markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-color-mode="dark"] markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[color-scheme="dark"] markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+.dark markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+.theme-dark .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+body.theme-dark .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-theme="dark"] .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[data-color-mode="dark"] .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+[color-scheme="dark"] .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+.dark .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+a-mdui.mdui-theme-dark .mdui-root,
+a-mdui[data-mdui-theme="dark"] .mdui-root,
+markdown-view.mdui-theme-dark .mdui-root,
+markdown-view[data-mdui-theme="dark"] .mdui-root {
+  --mdui-color-primary: #3b82f6;
+  --mdui-color-primary-hover: #60a5fa;
+  --mdui-color-primary-text: #ffffff;
+  --mdui-color-secondary: #1e293b;
+  --mdui-color-secondary-hover: #334155;
+  --mdui-color-secondary-text: #f8fafc;
+  --mdui-color-background: #0f172a;
+  --mdui-color-surface: #1e293b;
+  --mdui-color-surface-subtle: #0f172a;
+  --mdui-color-border: #334155;
+  --mdui-color-border-subtle: #1e293b;
+  --mdui-color-text: #f8fafc;
+  --mdui-color-heading: #f8fafc;
+  --mdui-color-text-muted: #94a3b8;
+  --mdui-color-text-tertiary: #64748b;
+  --mdui-color-card-bg: #1e293b;
+  --mdui-color-card-border: #334155;
+  --mdui-input-bg: #0f172a;
+  --mdui-input-border: #334155;
+  --mdui-table-header-bg: #1e293b;
+  --mdui-table-row-hover: #334155;
+  --mdui-accordion-border: #334155;
+  --mdui-divider-color: #334155;
+  --mdui-shimmer-base: #243044;
+  --mdui-shimmer-highlight: #3b4d66;
+}
+
+/* Automatic System Dark Mode Adaptation when no explicit light theme class is present */
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light):not([data-theme="light"]):not([data-color-mode="light"]),
+  a-mdui:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+  markdown-view:not([data-mdui-theme="light"]):not(.mdui-theme-light),
+  .mdui-root:not([data-mdui-theme="light"]):not(.mdui-theme-light) {
+    --mdui-color-primary: #3b82f6;
+    --mdui-color-primary-hover: #60a5fa;
+    --mdui-color-primary-text: #ffffff;
+    --mdui-color-secondary: #1e293b;
+    --mdui-color-secondary-hover: #334155;
+    --mdui-color-secondary-text: #f8fafc;
+    --mdui-color-background: #0f172a;
+    --mdui-color-surface: #1e293b;
+    --mdui-color-surface-subtle: #0f172a;
+    --mdui-color-border: #334155;
+    --mdui-color-border-subtle: #1e293b;
+    --mdui-color-text: #f8fafc;
+    --mdui-color-heading: #f8fafc;
+    --mdui-color-text-muted: #94a3b8;
+    --mdui-color-text-tertiary: #64748b;
+    --mdui-color-card-bg: #1e293b;
+    --mdui-color-card-border: #334155;
+    --mdui-input-bg: #0f172a;
+    --mdui-input-border: #334155;
+    --mdui-table-header-bg: #1e293b;
+    --mdui-table-row-hover: #334155;
+    --mdui-accordion-border: #334155;
+    --mdui-divider-color: #334155;
+    --mdui-shimmer-base: #243044;
+    --mdui-shimmer-highlight: #3b4d66;
+  }
+}
+
+/* Light mode theme token overrides when applied inside dark containers */
+.mdui-theme-light,
+[data-mdui-theme="light"],
+body.theme-light {
+  --mdui-color-primary: #2563eb;
+  --mdui-color-primary-hover: #1d4ed8;
+  --mdui-color-primary-text: #ffffff;
+
+  --mdui-color-secondary: #f1f5f9;
+  --mdui-color-secondary-hover: #e2e8f0;
+  --mdui-color-secondary-text: #0f172a;
+
+  --mdui-color-background: #ffffff;
+  --mdui-color-surface: #ffffff;
+  --mdui-color-surface-subtle: #f8fafc;
+
+  --mdui-color-border: #e2e8f0;
+  --mdui-color-border-subtle: #f1f5f9;
+
+  --mdui-color-text: #0f172a;
+  --mdui-color-text-muted: #64748b;
+  --mdui-color-text-tertiary: #94a3b8;
+
+  --mdui-color-card-bg: #ffffff;
+  --mdui-color-card-border: #e2e8f0;
+
+  --mdui-input-bg: #ffffff;
+  --mdui-input-border: #cbd5e1;
+
+  --mdui-table-header-bg: #f8fafc;
+  --mdui-table-row-hover: #f1f5f9;
+
+  --mdui-accordion-border: #e2e8f0;
+  --mdui-divider-color: #e2e8f0;
+
+  --mdui-shimmer-base: #f1f5f9;
+  --mdui-shimmer-highlight: #ffffff;
+}
+

@@ -1,0 +1,21 @@
+{
+  "name": "@a-mdui/web",
+  "version": "1.0.0",
+  "description": "Web Component and adaptive responsive layout engine for MarkdownUI with full styling customization",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./styles/*": "./src/styles/*"
+  },
+  "dependencies": {
+    "@a-mdui/core": "^1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}
