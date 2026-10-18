@@ -124,6 +124,9 @@ markdown-view,
   --mdui-card-gap: 16px;
   --mdui-grid-card-padding: 18px 20px;
   --mdui-grid-card-gap: 12px;
+  --mdui-grid-compact-card-padding: 12px 14px;
+  --mdui-grid-compact-card-gap: 8px;
+  --mdui-grid-compact-gap: 12px;
 
   --mdui-input-padding: 10px 14px;
   --mdui-input-bg: #f1f5f9;

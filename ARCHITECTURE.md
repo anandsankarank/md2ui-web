@@ -130,7 +130,7 @@ Rather than forcing child views to stretch unconstrained to the window edge or r
 ### 4.2 Layout Group Archetypes
 - **`AdaptiveVerticalLayout` (`::: column`, `::: plain`, root document)**: Vertical stack applying automatic content width clamping, rhythm spacing, and container-following traits.
 - **`AdaptiveFlexLayout` (`::: auto`)**: Dynamically partitions elements using the **70% rule**; items $\le 70\%$ share rows with equal flex-grow (`flex: 1 1 0%`), while items $> 70\%$ claim dedicated full-width rows (`flex: 1 1 100%`).
-- **`AdaptiveGridLayout` (`::: grid`)**: Computes responsive column counts using a minimum cell width of 160px (`grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))`) and enforces per-row equal card heights.
+- **`AdaptiveGridLayout` (`::: grid`)**: Computes responsive column counts using autonomous minmax auto-fill. On compact mobile screens (`< 720px`), guarantees a 2-column tile layout at standard font sizes with adaptive compact gap (12px) and card padding (12px 14px), and automatically reflows to 1 column when Dynamic Type or user font scaling expands. On wide desktop screens, scales fluidly across multiple columns with equal row heights.
 - **`AdaptiveFlowLayout` (`::: flow`)**: Horizontal wrapping flex container ideal for chip groups, tags, and badge ribbons.
 
 ---
