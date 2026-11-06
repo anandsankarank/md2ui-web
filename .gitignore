@@ -4,7 +4,10 @@ node_modules/
 .pnp.js
 
 # Production & Build outputs
-dist/
+**/dist/
+!/dist/
+!/dist/a-mdui.bundle.js
+!/dist/a-mdui.bundle.css
 build/
 out/
 *.tsbuildinfo
