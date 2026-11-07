@@ -53,10 +53,17 @@ export class ActionLinkHandler implements MarkdownLineHandler {
           const trigger = MarkdownActionHelper.parseTrigger(url);
           const { style, icon, attributes } = MarkdownActionHelper.parseStyleAttributes(attrStr);
 
+          const meaningfulId = attributes.id ||
+            (trigger.payload && trigger.payload !== 'none' && !trigger.payload.includes(' ') && !trigger.payload.includes('=') && !trigger.payload.includes('{')
+              ? trigger.payload.replace(/[^\w-]/g, '_')
+              : undefined) ||
+            (label ? label.trim().toLowerCase().replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') : undefined) ||
+            `action_${Math.random().toString(36).slice(2, 8)}`;
+
           elements.push({
             type: 'action',
             action: {
-              id: `action_${Math.random().toString(36).slice(2, 8)}`,
+              id: meaningfulId,
               label,
               trigger,
               style,
