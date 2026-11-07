@@ -140,6 +140,7 @@ packages/
 ## 🚀 Quick Start
 
 ### Vanilla Web Components (`<a-mdui>`)
+{% raw %}
 ```html
 <script type="module" src="@a-mdui/web"></script>
 <link rel="stylesheet" href="@a-mdui/web/styles/tokens.css">
@@ -173,8 +174,10 @@ Total: {{qty * 49.99 | currency}}
   });
 </script>
 ```
+{% endraw %}
 
 ### React / Next.js
+{% raw %}
 ```tsx
 import { MarkdownView, useMarkdownState } from '@a-mdui/react';
 import '@a-mdui/web/styles/tokens.css';
@@ -195,6 +198,7 @@ export function Dashboard() {
   );
 }
 ```
+{% endraw %}
 
 ---
 
