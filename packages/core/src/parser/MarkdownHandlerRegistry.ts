@@ -29,15 +29,15 @@ export class MarkdownHandlerRegistry {
 
   private registerDefaults(): void {
     this.handlers = [
-      new MarkdownPanelHandler(),       // 1
-      new LoopHandler(),                // 2
-      new DataVariableHandler(),        // 3
-      new RuleDefinitionHandler(),      // 4
-      new MarkdownInputHandler(),       // 5
-      new AccordionHandler(),           // 6
-      new ConditionalHandler(),         // 7
-      new ActionHandler(),              // 8
-      new CodeBlockHandler(),           // 9
+      new CodeBlockHandler(),           // 1 (Highest: preserves all content inside ``` blocks)
+      new MarkdownPanelHandler(),       // 2
+      new LoopHandler(),                // 3
+      new DataVariableHandler(),        // 4
+      new RuleDefinitionHandler(),      // 5
+      new MarkdownInputHandler(),       // 6
+      new AccordionHandler(),           // 7
+      new ConditionalHandler(),         // 8
+      new ActionHandler(),              // 9
       new EmptyLineHandler(),           // 10
       new BlockquoteHandler(),          // 11
       new GroupHandler(),               // 12

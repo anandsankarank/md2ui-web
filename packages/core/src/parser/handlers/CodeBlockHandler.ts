@@ -1,7 +1,7 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
 
 export class CodeBlockHandler implements MarkdownLineHandler {
-  readonly priority = 9;
+  readonly priority = 1;
   readonly name = 'CodeBlockHandler';
 
   private inCode = false;
