@@ -166,3 +166,4 @@ Normal Operation
     expect(switchEl?.getAttribute('data-announced')).toBe('High latency detected on gateway');
   });
 });
+
