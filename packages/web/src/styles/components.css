@@ -96,6 +96,8 @@ hr + .mdui-heading,
 .mdui-paragraph {
   margin: 0;
   color: var(--mdui-color-text);
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
 
 /* Root-level typography contrast assurance in dark host environments */
@@ -399,6 +401,9 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   border-radius: 4px;
   font-size: 0.88em;
   border: 1px solid var(--mdui-color-border-subtle);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
 }
 
 /* Tables */
@@ -1052,17 +1057,26 @@ body.theme-dark .mdui-card-negative,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
   user-select: none;
 }
 
+.mdui-toggle-label .mdui-input-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .mdui-toggle-switch {
   position: relative;
+  flex: 0 0 48px;
   width: 48px;
+  min-width: 48px;
   height: 26px;
   background-color: #cbd5e1;
   border-radius: 9999px;
-  transition: background-color 0.2s;
+  box-sizing: border-box;
+  transition: background-color 0.2s, box-shadow 0.2s;
 }
 
 .mdui-toggle-switch::after {
@@ -1074,11 +1088,12 @@ body.theme-dark .mdui-card-negative,
   height: 20px;
   background-color: #ffffff;
   border-radius: 50%;
-  transition: transform 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input[type="checkbox"]:checked + .mdui-toggle-switch {
-  background-color: var(--mdui-color-primary);
+  background-color: var(--mdui-color-primary, #3b82f6) !important;
 }
 
 input[type="checkbox"]:checked + .mdui-toggle-switch::after {

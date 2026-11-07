@@ -420,7 +420,7 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   box-sizing: border-box;
 }
 
-/* In rows & flow: hug content */
+/* In rows & flow: hug content, but allow shrinking/wrapping on narrow mobile screens */
 .mdui-row .mdui-action-btn,
 .mdui-flow .mdui-action-btn,
 .mdui-flow > .mdui-action-btn,
@@ -428,7 +428,10 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
 .mdui-card .mdui-flow .mdui-action-btn,
 .mdui-column .mdui-flow .mdui-action-btn {
   width: auto !important;
-  flex: 0 0 auto !important;
+  max-width: 100% !important;
+  flex: 0 1 auto !important;
+  white-space: normal;
+  text-align: center;
 }
 
 /* Flow chips / tags (::: card inside ::: flow) */
@@ -692,5 +695,4 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   height: 100vh;
   max-height: 100vh;
   border-radius: 0;
-}
 }
