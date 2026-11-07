@@ -22,4 +22,5 @@ export * from './components/MarkdownAccordionView.js';
 export * from './components/MarkdownConditionalView.js';
 export * from './components/MarkdownTableView.js';
 export * from './components/MarkdownSkeletonView.js';
+export * from './components/MarkdownMediaView.js';
 export * from './components/MarkdownCarouselView.js';
