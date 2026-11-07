@@ -6,7 +6,8 @@ import {
   MarkdownElementKind,
   MarkdownValidationEngine,
   MarkdownInput,
-  ExpressionEvaluator
+  ExpressionEvaluator,
+  TemplateInterpolator
 } from '@a-mdui/core';
 import { MarkdownBlockView } from './components/MarkdownBlockView.js';
 import { AdaptiveVerticalLayout } from './adaptive/AdaptiveVerticalLayout.js';
@@ -595,6 +596,13 @@ export class MarkdownView extends HTMLElement {
         if (!validationRes.valid) {
           // RFC §8.2: Early exit when validation fails in compound action sequence
           return;
+        }
+      } else if (tr.type === 'url') {
+        const rawUrl = tr.payload || '';
+        const url = TemplateInterpolator.interpolate(rawUrl, this._values);
+        if (typeof window !== 'undefined' && url) {
+          const target = action.attributes?.target || '_blank';
+          window.open(url, target, 'noopener,noreferrer');
         }
       } else if (tr.type === 'open-panel') {
         this.openPanel(tr.payload);
