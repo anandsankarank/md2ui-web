@@ -39,8 +39,21 @@ export class MarkdownSAXParser {
 
     const rawLines = markdown.split(/\r?\n/);
     const lines: string[] = [];
+    let inCommentBlock = false;
     for (const rawLine of rawLines) {
       const trimmed = rawLine.trim();
+      if (inCommentBlock) {
+        if (trimmed.includes('-->')) {
+          inCommentBlock = false;
+        }
+        continue;
+      }
+      if (trimmed.startsWith('<!--')) {
+        if (!trimmed.includes('-->')) {
+          inCommentBlock = true;
+        }
+        continue;
+      }
       if (trimmed.startsWith(':::') && !trimmed.startsWith('::::') && trimmed.includes('|')) {
         const parsed = MarkdownGroupHelper.parseFence(trimmed);
         if (parsed.singleLineContent) {
