@@ -381,6 +381,10 @@ export class MarkdownBlockView {
       container.setAttribute('data-layout-bleed', 'true');
     } else if (lowerStyle === 'grid') {
       archetypeClass = 'mdui-grid';
+      const colVal = group?.attributes?.columns || block.attributes?.columns;
+      if (colVal) {
+        container.style.gridTemplateColumns = `repeat(${colVal}, minmax(0, 1fr))`;
+      }
     } else if (lowerStyle === 'row') {
       archetypeClass = 'mdui-row';
     } else if (lowerStyle === 'flow') {

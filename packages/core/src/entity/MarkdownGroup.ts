@@ -113,13 +113,19 @@ export class MarkdownGroupHelper {
       'donutChart', 'progressChart'
     ];
 
+    const gridParenMatch = first.match(/^grid\((\d+)\)$/i);
     const isCompound = first.includes('+');
     const isNamespaced = first.includes(':') && !first.startsWith('if:') && !first.startsWith('unless:');
-    const isKnown = knownArchetypes.includes(first) || knownArchetypes.includes(first.toLowerCase());
+    const isKnown = Boolean(gridParenMatch) || knownArchetypes.includes(first) || knownArchetypes.includes(first.toLowerCase());
 
     let startIdx = 1;
     // RFC §6.1 & §10: Built-in archetypes, compound, namespaced, or open-ended custom archetype fallback
-    style = first;
+    if (gridParenMatch) {
+      style = 'grid';
+      attributes.columns = gridParenMatch[1];
+    } else {
+      style = first;
+    }
 
     if (tokens[1] && !tokens[1].includes('=') && !tokens[1].includes(':') && !tokens[1].startsWith('{')) {
       if (first.toLowerCase() === 'spacer' && /^\d+(px|pt|rem)?$/.test(tokens[1])) {
