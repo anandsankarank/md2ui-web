@@ -24,8 +24,8 @@ export class TableRowHandler implements MarkdownImplicitCloseHandler {
       return false;
     }
 
-    // Split cells
-    const rawCells = trimmed.slice(1, -1).split('|').map(c => c.trim());
+    // Split cells respecting escaped pipes \| and code spans `...`
+    const rawCells = this.splitCells(trimmed.slice(1, -1));
 
     // Check if this is the separator row: | :--- | :---: | ---: |
     const isSeparator = rawCells.every(c => /^:?-+:?$/.test(c));
@@ -96,6 +96,64 @@ export class TableRowHandler implements MarkdownImplicitCloseHandler {
       isStart: false,
       attributes: { isHeader }
     });
+  }
+
+  private splitCells(rowStr: string): string[] {
+    const cells: string[] = [];
+    let current = '';
+    let inCode = false;
+    let codeTickCount = 0;
+    let escaped = false;
+
+    for (let i = 0; i < rowStr.length; i++) {
+      const ch = rowStr[i];
+
+      if (escaped) {
+        if (ch === '|') {
+          current += '|';
+        } else {
+          current += '\\' + ch;
+        }
+        escaped = false;
+        continue;
+      }
+
+      if (ch === '\\') {
+        escaped = true;
+        continue;
+      }
+
+      if (ch === '`') {
+        let count = 1;
+        while (i + 1 < rowStr.length && rowStr[i + 1] === '`') {
+          count++;
+          i++;
+        }
+        const ticks = '`'.repeat(count);
+        current += ticks;
+
+        if (!inCode) {
+          inCode = true;
+          codeTickCount = count;
+        } else if (codeTickCount === count) {
+          inCode = false;
+          codeTickCount = 0;
+        }
+        continue;
+      }
+
+      if (ch === '|' && !inCode) {
+        cells.push(current.trim());
+        current = '';
+        continue;
+      }
+
+      current += ch;
+    }
+
+    if (escaped) current += '\\';
+    cells.push(current.trim());
+    return cells;
   }
 
   isOpen(): boolean {
