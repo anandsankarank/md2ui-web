@@ -465,7 +465,18 @@ export class MarkdownBlockView {
 
     const customOverrideClass = (classNames as any)[style] || classNames.group || '';
     container.className = `${archetypeClass} ${customOverrideClass}`.trim();
-    if (group?.id) container.id = group.id;
+    if (group?.id) {
+      container.id = group.id;
+      container.classList.add(group.id);
+    }
+    if (style && style !== 'plain') {
+      container.setAttribute('data-style', style);
+    }
+    const customStyleAttr = group?.attributes?.style || block.attributes?.style;
+    if (customStyleAttr) {
+      container.setAttribute('data-custom-style', customStyleAttr);
+      container.classList.add(customStyleAttr);
+    }
 
     if (block.children) {
       for (const child of block.children) {
