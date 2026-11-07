@@ -27,8 +27,14 @@ export class GroupHandler implements MarkdownLineHandler {
       const top = this.groupStack.pop()!;
       const headerAttrs = this.parseHeaderAttributes(top.headerLines);
       if (headerAttrs.style) {
+        if (!top.group.id || top.group.id.startsWith('group_')) {
+          top.group.id = top.group.style;
+        }
         top.group.style = headerAttrs.style;
         top.group.compoundStyles = headerAttrs.style.split('+');
+      }
+      if (headerAttrs.id) {
+        top.group.id = headerAttrs.id;
       }
       top.group.attributes = { ...top.group.attributes, ...headerAttrs };
 

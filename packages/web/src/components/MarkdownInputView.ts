@@ -210,7 +210,8 @@ export class MarkdownInputView {
       const fraction = totNum > 0 ? Math.max(0, Math.min(1, valNum / totNum)) : 0;
       const percent = Math.round(fraction * 100);
 
-      const unit = input.attributes?.unit ?? (input as any).unit ?? '';
+      const rawUnit = input.attributes?.unit ?? (input as any).unit ?? '';
+      const unit = String(rawUnit).replace(/^["']|["']$/g, '').trim();
       let readout = '';
       if (unit === '%') {
         readout = `${percent}%`;
@@ -592,16 +593,16 @@ export class MarkdownInputView {
 
     if (input.typeOf === 'password' || input.secure) {
       control.type = 'password';
-    } else if (input.typeOf === 'number') {
+    } else if (input.typeOf === 'number' || input.attributes?.type === 'number') {
       control.type = 'number';
       if (input.min !== undefined) control.min = String(input.min);
       if (input.max !== undefined) control.max = String(input.max);
       if (input.step !== undefined) control.step = String(input.step);
-    } else if (input.typeOf === 'email') {
+    } else if (input.typeOf === 'email' || input.attributes?.type === 'email') {
       control.type = 'email';
-    } else if (input.typeOf === 'phone') {
+    } else if (input.typeOf === 'phone' || input.attributes?.type === 'phone' || input.attributes?.type === 'tel') {
       control.type = 'tel';
-    } else if (input.typeOf === 'date' || input.typeOf === 'datepicker') {
+    } else if (input.typeOf === 'date' || input.typeOf === 'datepicker' || input.attributes?.type === 'date') {
       control.type = 'date';
     } else {
       control.type = 'text';

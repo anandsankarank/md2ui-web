@@ -74,7 +74,15 @@ export class MarkdownInlineView {
         case 'code': {
           const code = document.createElement('code');
           code.className = 'mdui-inline-code';
-          code.textContent = span.content || '';
+          const text = span.content || '';
+          if (text.includes('{{') && text.includes('}}')) {
+            code.textContent = text.replace(/\{\{([^}]+)\}\}/g, (fullMatch, expr) => {
+              const res = TemplateInterpolator.evaluateExpression(expr.trim(), state);
+              return (res !== '' && res !== undefined && res !== null) ? res : fullMatch;
+            });
+          } else {
+            code.textContent = text;
+          }
           frag.appendChild(code);
           break;
         }

@@ -128,7 +128,10 @@ export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
 
     if (tag.input) block.input = { ...block.input, ...tag.input };
     if (tag.panel) block.panel = { ...block.panel, ...tag.panel };
-    if (tag.group) block.group = { ...block.group, ...tag.group };
+    if (tag.group) {
+      block.group = { ...block.group, ...tag.group };
+      if (tag.group.id) block.id = tag.group.id;
+    }
     if (tag.action) block.action = { ...block.action, ...tag.action };
     if (tag.attributes) block.attributes = { ...block.attributes, ...tag.attributes };
 

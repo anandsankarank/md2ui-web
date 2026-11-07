@@ -43,5 +43,6 @@ export * from './parser/handlers/TableRowHandler.js';
 export * from './parser/handlers/FootnoteDefinitionHandler.js';
 export * from './parser/handlers/HeaderHandler.js';
 export * from './parser/handlers/ImageHandler.js';
+export * from './parser/handlers/MediaHandler.js';
 export * from './parser/handlers/DividerHandler.js';
 export * from './parser/handlers/ParagraphHandler.js';

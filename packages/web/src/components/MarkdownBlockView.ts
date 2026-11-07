@@ -227,8 +227,10 @@ export class MarkdownBlockView {
             isEven: idx % 2 === 0,
             isOdd: idx % 2 !== 0
           };
+          localState['$loop'] = meta;
           for (const [mk, mv] of Object.entries(meta)) {
             localState[`loop-metadata.${mk}`] = mv;
+            localState[`$loop.${mk}`] = mv;
             localState[`$${mk}`] = mv;
           }
           localState['$index'] = idx;
@@ -583,7 +585,15 @@ export class MarkdownBlockView {
         case 'code': {
           const code = document.createElement('code');
           code.className = 'mdui-inline-code';
-          code.textContent = span.content || '';
+          const text = span.content || '';
+          if (text.includes('{{') && text.includes('}}')) {
+            code.textContent = text.replace(/\{\{([^}]+)\}\}/g, (fullMatch, expr) => {
+              const res = TemplateInterpolator.evaluateExpression(expr.trim(), state);
+              return (res !== '' && res !== undefined && res !== null) ? res : fullMatch;
+            });
+          } else {
+            code.textContent = text;
+          }
           frag.appendChild(code);
           break;
         }

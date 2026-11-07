@@ -599,11 +599,12 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   margin-inline: 0;
 }
 
-.mdui-card .mdui-paragraph > strong:first-child:only-of-type {
+/* CommonMark bold lead-in stays inline with paragraph content across all platforms */
+/* .mdui-card .mdui-paragraph > strong:first-child:only-of-type {
   display: block;
   margin-bottom: 2px;
   color: var(--mdui-color-text);
-}
+} */
 
 /* ==========================================================================
    Action Button Widths (ADR 014)
@@ -667,4 +668,29 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   min-height: 0;
   min-width: 0;
   width: auto;
+}
+
+/* ==========================================================================
+   Panel Display Modes (Alert, Page, Sheet)
+   ========================================================================== */
+.mdui-panel-alert-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mdui-panel-sheet.mdui-panel-alert {
+  max-width: 480px;
+  width: 90%;
+  margin: auto;
+  border-radius: var(--mdui-radius-card, 16px);
+  max-height: 85vh;
+}
+
+.mdui-panel-sheet.mdui-panel-page {
+  width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+}
 }

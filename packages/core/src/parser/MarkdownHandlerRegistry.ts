@@ -3,6 +3,7 @@ import { MarkdownPanelHandler } from './handlers/MarkdownPanelHandler.js';
 import { LoopHandler } from './handlers/LoopHandler.js';
 import { DataVariableHandler } from './handlers/DataVariableHandler.js';
 import { RuleDefinitionHandler } from './handlers/RuleDefinitionHandler.js';
+import { MediaHandler } from './handlers/MediaHandler.js';
 import { MarkdownInputHandler } from './handlers/MarkdownInputHandler.js';
 import { AccordionHandler } from './handlers/AccordionHandler.js';
 import { ConditionalHandler } from './handlers/ConditionalHandler.js';
@@ -34,7 +35,8 @@ export class MarkdownHandlerRegistry {
       new LoopHandler(),                // 3
       new DataVariableHandler(),        // 4
       new RuleDefinitionHandler(),      // 5
-      new MarkdownInputHandler(),       // 6
+      new MediaHandler(),               // 6
+      new MarkdownInputHandler(),       // 7
       new AccordionHandler(),           // 7
       new ConditionalHandler(),         // 8
       new ActionHandler(),              // 9

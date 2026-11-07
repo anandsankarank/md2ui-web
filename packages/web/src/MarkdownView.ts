@@ -295,12 +295,14 @@ export class MarkdownView extends HTMLElement {
     // Remove existing overlay if any
     this.querySelectorAll('.mdui-panel-overlay').forEach(el => el.remove());
 
+    const displayMode = (panelBlock?.panel?.displayMode || panelBlock?.panel?.attributes?.displayMode || 'sheet').toLowerCase();
+
     const overlay = document.createElement('div');
-    overlay.className = 'mdui-panel-overlay';
+    overlay.className = `mdui-panel-overlay mdui-panel-${displayMode}-overlay`;
     overlay.setAttribute('data-panel', cleanId);
 
     const sheet = document.createElement('div');
-    sheet.className = 'mdui-panel-sheet';
+    sheet.className = `mdui-panel-sheet mdui-panel-${displayMode}`;
 
     const header = document.createElement('div');
     header.className = 'mdui-panel-header';
@@ -445,6 +447,9 @@ export class MarkdownView extends HTMLElement {
       root.appendChild(el);
     }
 
+    // Preserve open modal panels during re-render
+    const activeOverlay = this.querySelector('.mdui-panel-overlay');
+
     // 4. Atomic child replacement: replaces all children in a single operation
     // This avoids collapsing container height to 0 and prevents scroll reset to top
     if (typeof this.replaceChildren === 'function') {
@@ -452,6 +457,10 @@ export class MarkdownView extends HTMLElement {
     } else {
       this.innerHTML = '';
       this.appendChild(root);
+    }
+
+    if (activeOverlay) {
+      this.appendChild(activeOverlay);
     }
 
     // 5. Restore scroll positions immediately and on next frame
@@ -560,35 +569,155 @@ export class MarkdownView extends HTMLElement {
       : [action.trigger];
 
     for (const tr of allTriggers) {
-      // If open-panel trigger: open panel sheet
-      if (tr.type === 'open-panel') {
+      if (tr.type === 'submit') {
+        let scopedFields: string[] | undefined;
+        if (action.attributes?.variables) {
+          scopedFields = action.attributes.variables.split(',').map(s => s.trim());
+        } else if (tr.payload) {
+          const match = tr.payload.match(/\(([^)]+)\)/);
+          if (match) {
+            scopedFields = match[1].split(',').map(s => s.trim());
+          }
+        }
+
+        const validationRes = this.validateForm(scopedFields);
+        this.dispatchEvent(new CustomEvent('submit', {
+          bubbles: true,
+          composed: true,
+          detail: {
+            action,
+            values: { ...this._values },
+            valid: validationRes.valid,
+            errors: validationRes.errors
+          }
+        }));
+
+        if (!validationRes.valid) {
+          // RFC §8.2: Early exit when validation fails in compound action sequence
+          return;
+        }
+      } else if (tr.type === 'open-panel') {
         this.openPanel(tr.payload);
-      }
-    }
+      } else if (tr.type === 'set') {
+        if (tr.assignments && Object.keys(tr.assignments).length > 0) {
+          for (const [k, v] of Object.entries(tr.assignments)) {
+            const evaluated = this.evaluateActionValue(v);
+            this.handleStateChange(k, evaluated);
+          }
+        } else if (tr.payload) {
+          const eqIdx = tr.payload.indexOf('=');
+          if (eqIdx !== -1) {
+            const k = tr.payload.slice(0, eqIdx).trim();
+            const v = tr.payload.slice(eqIdx + 1).trim();
+            const evaluated = this.evaluateActionValue(v);
+            this.handleStateChange(k, evaluated);
+          }
+        }
+      } else if (tr.type === 'toggle') {
+        const key = tr.payload.trim();
+        const arrayMatch = key.match(/^([\w.]+)\s*\[\s*([^\]]+)\s*\]\.([\w.]+)$/);
+        if (arrayMatch) {
+          const arrName = arrayMatch[1];
+          const indexOrId = arrayMatch[2];
+          const prop = arrayMatch[3];
+          const arr = this._values[arrName];
+          if (Array.isArray(arr)) {
+            const item = arr.find((it, idx) =>
+              it && (
+                (it as any).id === indexOrId ||
+                String((it as any).id) === String(indexOrId) ||
+                (it as any).key === indexOrId ||
+                (!isNaN(Number(indexOrId)) && idx === Number(indexOrId))
+              )
+            );
+            const cur = item ? Boolean(item[prop]) : false;
+            this.handleStateChange(key, !cur);
+          }
+        } else {
+          const cur = Boolean(this._values[key]);
+          this.handleStateChange(key, !cur);
+        }
+      } else if (tr.type === 'clear') {
+        const key = tr.payload.trim();
+        delete this._values[key];
+        this.handleStateChange(key, undefined);
+      } else if (tr.type === 'insert' || tr.type === 'insert-item') {
+        let arrayKey = '';
+        let itemPayload = '';
+        const eqIdx = tr.payload.indexOf('=');
+        const colonIdx = tr.payload.indexOf(':');
+        if (eqIdx !== -1 && (colonIdx === -1 || eqIdx < colonIdx)) {
+          arrayKey = tr.payload.slice(0, eqIdx).trim();
+          itemPayload = tr.payload.slice(eqIdx + 1).trim();
+        } else if (colonIdx !== -1) {
+          arrayKey = tr.payload.slice(0, colonIdx).trim();
+          itemPayload = tr.payload.slice(colonIdx + 1).trim();
+        }
 
-    // If submit trigger: validate inputs
-    if (action.trigger.type === 'submit') {
-      let scopedFields: string[] | undefined;
-      if (action.attributes?.variables) {
-        scopedFields = action.attributes.variables.split(',').map(s => s.trim());
-      } else if (action.trigger?.payload) {
-        const match = action.trigger.payload.match(/\(([^)]+)\)/);
-        if (match) {
-          scopedFields = match[1].split(',').map(s => s.trim());
+        if (arrayKey && itemPayload) {
+          const evaluated = this.evaluateActionPayload(itemPayload);
+          const existing = this._values[arrayKey];
+          const arr = Array.isArray(existing) ? [...existing] : [];
+          arr.push(evaluated);
+          this.handleStateChange(arrayKey, arr);
+        }
+      } else if (tr.type === 'delete' || tr.type === 'remove-item') {
+        let arrayKey = '';
+        let matchTarget = '';
+        const bracketOpen = tr.payload.indexOf('[');
+        const bracketClose = tr.payload.lastIndexOf(']');
+        const parenOpen = tr.payload.indexOf('(');
+        const parenClose = tr.payload.lastIndexOf(')');
+        const eqIdx = tr.payload.indexOf('=');
+        const colonIdx = tr.payload.indexOf(':');
+
+        if (bracketOpen !== -1 && bracketClose > bracketOpen) {
+          arrayKey = tr.payload.slice(0, bracketOpen).trim();
+          matchTarget = tr.payload.slice(bracketOpen + 1, bracketClose).trim();
+        } else if (parenOpen !== -1 && parenClose > parenOpen) {
+          arrayKey = tr.payload.slice(0, parenOpen).trim();
+          matchTarget = tr.payload.slice(parenOpen + 1, parenClose).trim();
+        } else if (eqIdx !== -1) {
+          arrayKey = tr.payload.slice(0, eqIdx).trim();
+          matchTarget = tr.payload.slice(eqIdx + 1).trim();
+        } else if (colonIdx !== -1) {
+          arrayKey = tr.payload.slice(0, colonIdx).trim();
+          matchTarget = tr.payload.slice(colonIdx + 1).trim();
+        }
+
+        if (arrayKey && matchTarget) {
+          let resolved = matchTarget;
+          if (matchTarget.startsWith('$')) {
+            const varVal = this._values[matchTarget.slice(1)];
+            if (varVal !== undefined) resolved = String(varVal);
+          }
+          const cleanTarget = resolved.replace(/^["']|["']$/g, '').trim();
+          const existing = this._values[arrayKey];
+          if (Array.isArray(existing)) {
+            const arr = [...existing];
+            const numIdx = Number(cleanTarget);
+            if (!isNaN(numIdx) && cleanTarget !== '' && numIdx >= 0 && numIdx < arr.length) {
+              arr.splice(numIdx, 1);
+            } else {
+              const foundIdx = arr.findIndex((it) => {
+                if (it && typeof it === 'object') {
+                  const anyIt = it as any;
+                  return anyIt.id === cleanTarget ||
+                    String(anyIt.id) === cleanTarget ||
+                    anyIt.taskId === cleanTarget ||
+                    anyIt.key === cleanTarget ||
+                    Object.values(anyIt).some(val => String(val) === cleanTarget);
+                }
+                return String(it) === cleanTarget;
+              });
+              if (foundIdx !== -1) {
+                arr.splice(foundIdx, 1);
+              }
+            }
+            this.handleStateChange(arrayKey, arr);
+          }
         }
       }
-
-      const validationRes = this.validateForm(scopedFields);
-      this.dispatchEvent(new CustomEvent('submit', {
-        bubbles: true,
-        composed: true,
-        detail: {
-          action,
-          values: { ...this._values },
-          valid: validationRes.valid,
-          errors: validationRes.errors
-        }
-      }));
     }
 
     // Always dispatch action event
@@ -597,6 +726,165 @@ export class MarkdownView extends HTMLElement {
       composed: true,
       detail: action
     }));
+  }
+
+  private evaluateActionPayload(raw: string): any {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      const inner = trimmed.slice(1, -1).trim();
+      if (!inner) return {};
+      const pairs = this.splitTopLevel(inner, ',');
+      const obj: Record<string, any> = {};
+      for (const pair of pairs) {
+        const colon = this.firstUnquotedColon(pair);
+        if (colon !== -1) {
+          const k = pair.slice(0, colon).trim().replace(/^["']|["']$/g, '');
+          const vStr = pair.slice(colon + 1).trim();
+          if (k) {
+            obj[k] = this.evaluateActionPayload(vStr);
+          }
+        }
+      }
+      return obj;
+    }
+
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      const inner = trimmed.slice(1, -1).trim();
+      if (!inner) return [];
+      const items = this.splitTopLevel(inner, ',');
+      return items.map(it => this.evaluateActionPayload(it.trim()));
+    }
+
+    return this.evaluateActionValue(trimmed);
+  }
+
+  private evaluateActionValue(token: string): any {
+    const trimmed = token.trim();
+    if (!trimmed) return '';
+
+    if (trimmed.toLowerCase() === 'uuid()') {
+      return typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+            const r = (Math.random() * 16) | 0;
+            return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+          });
+    }
+
+    if (trimmed.toLowerCase() === 'now()') {
+      return new Date().toISOString();
+    }
+
+    if (trimmed.toLowerCase() === 'true') return true;
+    if (trimmed.toLowerCase() === 'false') return false;
+
+    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+      const rawStr = trimmed.slice(1, -1);
+      return rawStr.replace(/\$\{?([a-zA-Z0-9_.$@]+)\}?/g, (_, varName) => {
+        const cleanVar = varName.replace(/^[$@]/, '');
+        const val = this._values[cleanVar];
+        return val !== undefined ? String(val) : '';
+      });
+    }
+
+    if (!isNaN(Number(trimmed)) && trimmed !== '') {
+      return Number(trimmed);
+    }
+
+    const plusMatch = trimmed.match(/^([\w$@.]+)\s*\+\s*([\d.]+)$/);
+    const minusMatch = trimmed.match(/^([\w$@.]+)\s*-\s*([\d.]+)$/);
+    if (plusMatch) {
+      const varName = plusMatch[1].replace(/^[$@]/, '');
+      const cur = Number(this._values[varName] ?? 0);
+      return cur + Number(plusMatch[2]);
+    }
+    if (minusMatch) {
+      const varName = minusMatch[1].replace(/^[$@]/, '');
+      const cur = Number(this._values[varName] ?? 0);
+      return cur - Number(minusMatch[2]);
+    }
+
+    try {
+      const evalRes = ExpressionEvaluator.evaluate(trimmed, this._values);
+      if (evalRes !== undefined && evalRes !== trimmed) {
+        return evalRes;
+      }
+    } catch {
+      // ignore
+    }
+
+    const cleanKey = trimmed.replace(/^[$@]/, '');
+    if (this._values[cleanKey] !== undefined) {
+      return this._values[cleanKey];
+    }
+
+    return trimmed;
+  }
+
+  private splitTopLevel(str: string, delimiter: string): string[] {
+    const parts: string[] = [];
+    let current = '';
+    let inQuote = false;
+    let quoteChar = '';
+    let braceDepth = 0;
+    let bracketDepth = 0;
+
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if ((ch === '"' || ch === "'") && (i === 0 || str[i - 1] !== '\\')) {
+        if (!inQuote) {
+          inQuote = true;
+          quoteChar = ch;
+        } else if (ch === quoteChar) {
+          inQuote = false;
+        }
+      } else if (!inQuote) {
+        if (ch === '{') braceDepth++;
+        else if (ch === '}') braceDepth--;
+        else if (ch === '[') bracketDepth++;
+        else if (ch === ']') bracketDepth--;
+      }
+
+      if (ch === delimiter && !inQuote && braceDepth === 0 && bracketDepth === 0) {
+        parts.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) parts.push(current.trim());
+    return parts;
+  }
+
+  private firstUnquotedColon(str: string): number {
+    let inQuote = false;
+    let quoteChar = '';
+    let braceDepth = 0;
+    let bracketDepth = 0;
+
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if ((ch === '"' || ch === "'") && (i === 0 || str[i - 1] !== '\\')) {
+        if (!inQuote) {
+          inQuote = true;
+          quoteChar = ch;
+        } else if (ch === quoteChar) {
+          inQuote = false;
+        }
+      } else if (!inQuote) {
+        if (ch === '{') braceDepth++;
+        else if (ch === '}') braceDepth--;
+        else if (ch === '[') bracketDepth++;
+        else if (ch === ']') bracketDepth--;
+      }
+
+      if (ch === ':' && !inQuote && braceDepth === 0 && bracketDepth === 0) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   private collectAllInputs(blocks: ParsedBlock[]): MarkdownInput[] {

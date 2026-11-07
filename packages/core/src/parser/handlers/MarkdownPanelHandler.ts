@@ -40,6 +40,7 @@ export class MarkdownPanelHandler implements MarkdownLineHandler {
                 this.activePanel.title = val;
               } else if (key === 'displayMode' || key === 'type') {
                 this.activePanel.type = val;
+                this.activePanel.displayMode = val;
                 this.activePanel.attributes['displayMode'] = val;
               } else {
                 this.activePanel.attributes[key] = val;

@@ -127,10 +127,6 @@ export class MarkdownChartView {
         const fraction = total > 0 ? val / total : 0;
         const percent = Math.round(fraction * 100);
 
-        if (selectionKey) {
-          options.onStateChange(selectionKey, nextVal);
-        }
-
         if (nextVal) {
           options.onStateChange('selectedKey', nextVal);
           options.onStateChange('selectedItem', nextVal);
@@ -145,6 +141,10 @@ export class MarkdownChartView {
           options.onStateChange('selectedTotal', '');
           options.onStateChange('selectedFraction', '');
           options.onStateChange('selectedPercent', '');
+        }
+
+        if (selectionKey) {
+          options.onStateChange(selectionKey, nextVal);
         }
 
         if (triggerRaw) {
@@ -168,7 +168,7 @@ export class MarkdownChartView {
       } else if (normalizedStyle === 'horizontalbarchart') {
         chartWrapper.appendChild(this.renderHorizontalBarChart(data, currentSelected, handleItemSelect));
       } else if (normalizedStyle === 'linechart') {
-        if (headers.length >= 3 && !data.some(d => d.series)) {
+        if (headers.length >= 3) {
           chartWrapper.appendChild(this.renderMultiLineChart(headers, rows, currentSelected, handleItemSelect));
         } else {
           chartWrapper.appendChild(this.renderLineChart(data, currentSelected, handleItemSelect));

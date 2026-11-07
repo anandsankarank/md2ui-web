@@ -10,7 +10,20 @@ export type MarkdownActionStyle =
   | string; // for custom namespaced styles like app:pillWithIcon
 
 export interface MarkdownActionTrigger {
-  type: 'action' | 'event' | 'open-panel' | 'url' | 'set' | 'submit' | 'sequence';
+  type:
+    | 'action'
+    | 'event'
+    | 'open-panel'
+    | 'url'
+    | 'set'
+    | 'submit'
+    | 'sequence'
+    | 'toggle'
+    | 'clear'
+    | 'insert'
+    | 'delete'
+    | 'insert-item'
+    | 'remove-item';
   payload: string;
   assignments?: Record<string, string>; // for set: a=1, b=2
   triggers?: MarkdownActionTrigger[]; // for compound sequence: trigger1; trigger2
@@ -51,19 +64,19 @@ export class MarkdownActionHelper {
     }
 
     if (trimmed.startsWith('toggle:')) {
-      return { type: 'toggle' as any, payload: trimmed.slice(7).trim() };
+      return { type: 'toggle', payload: trimmed.slice(7).trim() };
     }
 
     if (trimmed.startsWith('clear:')) {
-      return { type: 'clear' as any, payload: trimmed.slice(6).trim() };
+      return { type: 'clear', payload: trimmed.slice(6).trim() };
     }
 
-    if (trimmed.startsWith('delete:') || trimmed.startsWith('remove:')) {
-      return { type: 'delete' as any, payload: trimmed.replace(/^(delete|remove):/, '').trim() };
+    if (trimmed.startsWith('delete:') || trimmed.startsWith('remove:') || trimmed.startsWith('remove-item:')) {
+      return { type: 'delete', payload: trimmed.replace(/^(delete|remove|remove-item):/, '').trim() };
     }
 
-    if (trimmed.startsWith('insert:') || trimmed.startsWith('push:')) {
-      return { type: 'insert' as any, payload: trimmed.replace(/^(insert|push):/, '').trim() };
+    if (trimmed.startsWith('insert:') || trimmed.startsWith('push:') || trimmed.startsWith('insert-item:')) {
+      return { type: 'insert', payload: trimmed.replace(/^(insert|push|insert-item):/, '').trim() };
     }
 
     if (trimmed.startsWith('openExample:')) {

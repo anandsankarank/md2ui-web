@@ -123,6 +123,12 @@ export class TemplateInterpolator {
         return `${symbol}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       }
 
+      case 'number': {
+        const num = Number(val);
+        if (isNaN(num)) return val;
+        return num.toLocaleString('en-US');
+      }
+
       case 'percent': {
         const num = Number(val);
         if (isNaN(num)) return val;

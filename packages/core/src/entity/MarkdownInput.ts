@@ -45,6 +45,38 @@ export interface MarkdownInput {
 }
 
 export class MarkdownInputParser {
+  static canonicalTypeOf(name: string): MarkdownInputType {
+    const lower = name.toLowerCase();
+    switch (lower) {
+      case 'string':
+        return 'text';
+      case 'bool':
+      case 'boolean':
+      case 'switch':
+        return 'toggle';
+      case 'multiline':
+        return 'textarea';
+      case 'date-picker':
+        return 'datepicker';
+      case 'multi-selection':
+      case 'multiselect':
+        return 'selections';
+      case 'single-selection':
+      case 'select':
+      case 'radio':
+        return 'singleSelection';
+      case 'range':
+        return 'slider';
+      case 'meter':
+      case 'progressbar':
+        return 'progress';
+      case 'searchable-picker':
+        return 'searchablePicker';
+      default:
+        return name as MarkdownInputType;
+    }
+  }
+
   /**
    * Infers widget typeOf from type attribute according to SYNTAX.md §Type Inference.
    */
@@ -52,8 +84,10 @@ export class MarkdownInputParser {
     const t = (type || '').toLowerCase().trim();
     switch (t) {
       case 'string':
+      case 'text':
       case 'email':
       case 'phone':
+      case 'tel':
       case 'number':
       case 'decimal':
         return 'text';
@@ -141,7 +175,7 @@ export class MarkdownInputParser {
     if (firstWordMatch) {
       const candidate = firstWordMatch[1];
       if (knownTypes.includes(candidate)) {
-        typeOf = MarkdownInputParser.inferTypeOf(candidate);
+        typeOf = MarkdownInputParser.canonicalTypeOf(candidate);
         rest = rest.slice(firstWordMatch[0].length).trim();
       } else if (!explicitId) {
         // First positional token is ID if not a known type keyword
@@ -150,7 +184,7 @@ export class MarkdownInputParser {
         // Check if next word is known type keyword (e.g. ??? customField text "Label")
         const nextWordMatch = rest.match(/^([a-zA-Z0-9_\-]+)\s+/);
         if (nextWordMatch && knownTypes.includes(nextWordMatch[1])) {
-          typeOf = MarkdownInputParser.inferTypeOf(nextWordMatch[1]);
+          typeOf = MarkdownInputParser.canonicalTypeOf(nextWordMatch[1]);
           rest = rest.slice(nextWordMatch[0].length).trim();
         }
       }
