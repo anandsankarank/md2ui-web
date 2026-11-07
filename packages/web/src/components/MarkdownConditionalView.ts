@@ -29,6 +29,12 @@ export class MarkdownConditionalView {
       const switchVar = block.switchVariable || block.attributes?.switchVariable || block.attributes?.condition || block.condition || '';
       container.setAttribute('data-switch-variable', switchVar);
 
+      const timerKey = `${block.id}_${switchVar}`;
+      if (this.activeTimers.has(timerKey)) {
+        clearTimeout(this.activeTimers.get(timerKey));
+        this.activeTimers.delete(timerKey);
+      }
+
       const rawVal = resolveVariablePath(state, switchVar) ?? state[switchVar];
       const curVal = rawVal !== undefined && rawVal !== null
         ? String(rawVal).trim().toLowerCase()

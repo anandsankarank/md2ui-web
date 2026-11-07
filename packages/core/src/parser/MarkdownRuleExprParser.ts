@@ -129,8 +129,13 @@ export class MarkdownRuleExprParser {
         let str = '';
         while (i < len && input[i] !== quote) {
           if (input[i] === '\\' && i + 1 < len) {
-            i++;
-            str += input[i];
+            if (input[i + 1] === quote || input[i + 1] === '\\') {
+              i++;
+              str += input[i];
+            } else {
+              str += input[i++];
+              str += input[i];
+            }
           } else {
             str += input[i];
           }
