@@ -1,17 +1,32 @@
 import { MarkdownRuleExpr } from '../entity/MarkdownRuleExpr.js';
 
+const SAFE_REGEX_CACHE = new Map<string, RegExp>();
+const RULE_EXPR_CACHE = new Map<string, MarkdownRuleExpr>();
+const MAX_CACHE_ENTRIES = 512;
+const REDOS_NESTED_QUANTIFIER_RE = /\([^)]*[+*][^)]*\)[+*?]/;
+const NEVER_MATCH_RE = /(?!)/;
+
 export function createSafeRegExp(pattern: string): RegExp {
   if (!pattern || pattern.length > 512) {
-    return /(?!)/;
+    return NEVER_MATCH_RE;
+  }
+  const cached = SAFE_REGEX_CACHE.get(pattern);
+  if (cached) {
+    return cached;
   }
   // Guard against nested catastrophic backtracking quantifiers such as (a+)+ or (.*)+
-  if (/\([^)]*[+*][^)]*\)[+*?]/.test(pattern)) {
-    return /(?!)/;
+  if (REDOS_NESTED_QUANTIFIER_RE.test(pattern)) {
+    return NEVER_MATCH_RE;
   }
   try {
-    return new RegExp(pattern);
+    const compiled = new RegExp(pattern);
+    if (SAFE_REGEX_CACHE.size >= MAX_CACHE_ENTRIES) {
+      SAFE_REGEX_CACHE.clear();
+    }
+    SAFE_REGEX_CACHE.set(pattern, compiled);
+    return compiled;
   } catch {
-    return /(?!)/;
+    return NEVER_MATCH_RE;
   }
 }
 
@@ -41,12 +56,25 @@ export interface Token {
  */
 export class MarkdownRuleExprParser {
   static parse(input: string): MarkdownRuleExpr {
-    const tokens = this.tokenize(input.trim());
+    const trimmed = input.trim();
+    if (!trimmed) {
+      return { kind: 'truthy', field: '' };
+    }
+    const cached = RULE_EXPR_CACHE.get(trimmed);
+    if (cached) {
+      return cached;
+    }
+    const tokens = this.tokenize(trimmed);
     if (tokens.length === 0) {
       return { kind: 'truthy', field: '' };
     }
     const parser = new ExprParser(tokens);
-    return parser.parseOr();
+    const parsed = parser.parseOr();
+    if (RULE_EXPR_CACHE.size >= MAX_CACHE_ENTRIES) {
+      RULE_EXPR_CACHE.clear();
+    }
+    RULE_EXPR_CACHE.set(trimmed, parsed);
+    return parsed;
   }
 
   private static tokenize(input: string): Token[] {
