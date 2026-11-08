@@ -50,6 +50,12 @@ export class CodeBlockHandler implements MarkdownLineHandler {
     return false;
   }
 
+  finalize(context: MarkdownParserContext): void {
+    if (this.inCode) {
+      this.handle('```', context);
+    }
+  }
+
   reset(): void {
     this.inCode = false;
     this.language = '';

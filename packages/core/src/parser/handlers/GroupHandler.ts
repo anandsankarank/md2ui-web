@@ -1,5 +1,6 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
 import { MarkdownGroup, MarkdownGroupHelper } from '../../entity/MarkdownGroup.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 export class GroupHandler implements MarkdownLineHandler {
   readonly priority = 12;
@@ -28,7 +29,7 @@ export class GroupHandler implements MarkdownLineHandler {
         const top = this.groupStack.pop()!;
         const headerAttrs = this.parseHeaderAttributes(top.headerLines);
         if (headerAttrs.style) {
-          if (!top.group.id || top.group.id.startsWith('group_')) {
+          if (!top.group.id || top.group.id.startsWith('group_') || top.group.id.startsWith('group-')) {
             top.group.id = top.group.style;
           }
           top.group.style = headerAttrs.style;
@@ -70,7 +71,7 @@ export class GroupHandler implements MarkdownLineHandler {
         cells[0] = firstParts.slice(1).join(' ');
 
         const singleGroup: MarkdownGroup = {
-          id: `group_${Math.random().toString(36).slice(2, 8)}`,
+          id: nextDeterministicId('group'),
           style,
           compoundStyles: style.split(/[+,]/).map(s => s.trim()).filter(Boolean),
           attributes: {},
@@ -171,6 +172,12 @@ export class GroupHandler implements MarkdownLineHandler {
       }
     }
     return attrs;
+  }
+
+  finalize(context: MarkdownParserContext): void {
+    while (this.groupStack.length > 0) {
+      this.handle(':::', context);
+    }
   }
 
   reset(): void {

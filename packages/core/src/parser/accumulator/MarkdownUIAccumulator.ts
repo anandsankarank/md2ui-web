@@ -2,6 +2,7 @@ import { MarkdownBlockKind, MarkdownTag, ParsedBlock } from '../../entity/Markdo
 import { MarkdownInlineHandler } from '../MarkdownInlineHandler.js';
 import { MarkdownSAXParserDelegate } from '../MarkdownLineHandler.js';
 import { MarkdownCustomBody } from '../../utility/MarkdownCustomBody.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
   private stack: ParsedBlock[] = [];
@@ -60,7 +61,7 @@ export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
     }
 
     const block: ParsedBlock = {
-      id: tag.attributes?.id || `${tag.name}_${Math.random().toString(36).slice(2, 8)}`,
+      id: tag.attributes?.id || nextDeterministicId(tag.name),
       kind: tag.name,
       rawText: tag.text || '',
       metric: tag.metric,

@@ -1,4 +1,5 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 interface AccordionState {
   id: string;
@@ -87,7 +88,7 @@ export class AccordionHandler implements MarkdownLineHandler {
       }
 
       if (!id) {
-        id = `acc_${Math.random().toString(36).slice(2, 8)}`;
+        id = nextDeterministicId('acc');
       }
 
       this.currentAccordion = {
@@ -140,6 +141,12 @@ export class AccordionHandler implements MarkdownLineHandler {
     }
 
     return false;
+  }
+
+  finalize(context: MarkdownParserContext): void {
+    if (this.currentAccordion) {
+      this.handle('^^^', context);
+    }
   }
 
   reset(): void {

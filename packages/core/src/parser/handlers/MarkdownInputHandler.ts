@@ -1,5 +1,6 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
 import { MarkdownInput, MarkdownInputParser } from '../../entity/MarkdownInput.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 export class MarkdownInputHandler implements MarkdownLineHandler {
   readonly priority = 5;
@@ -29,7 +30,7 @@ export class MarkdownInputHandler implements MarkdownLineHandler {
         }
 
         const input: MarkdownInput = {
-          id: this.activeInput.id || `input_${Math.random().toString(36).slice(2, 8)}`,
+          id: this.activeInput.id || nextDeterministicId('input'),
           typeOf: this.activeInput.typeOf || 'text',
           label: this.activeInput.label || this.activeInput.id || '',
           placeholder: this.activeInput.placeholder,
@@ -189,6 +190,12 @@ export class MarkdownInputHandler implements MarkdownLineHandler {
     }
 
     return false;
+  }
+
+  finalize(context: MarkdownParserContext): void {
+    if (this.activeInput) {
+      this.handle('???', context);
+    }
   }
 
   reset(): void {

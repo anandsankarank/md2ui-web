@@ -198,6 +198,12 @@ export class ConditionalHandler implements MarkdownLineHandler {
     return false;
   }
 
+  finalize(context: MarkdownParserContext): void {
+    while (this.conditionalStack.length > 0) {
+      this.handle('|||', context);
+    }
+  }
+
   reset(): void {
     this.conditionalStack = [];
   }

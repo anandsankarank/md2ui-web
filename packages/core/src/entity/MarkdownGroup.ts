@@ -1,3 +1,5 @@
+import { nextDeterministicId } from '../utility/DeterministicId.js';
+
 export type MarkdownGroupArchetype =
   | 'card'
   | 'positiveCard'
@@ -129,7 +131,7 @@ export class MarkdownGroupHelper {
 
     if (!content) {
       return {
-        id: `group_${Math.random().toString(36).slice(2, 8)}`,
+        id: nextDeterministicId('group'),
         style: 'plain',
         compoundStyles: ['plain'],
         isCustomStyle: false,
@@ -216,27 +218,29 @@ export class MarkdownGroupHelper {
     if (tokens[1] && !tokens[1].includes('=') && !tokens[1].includes(':') && !tokens[1].startsWith('{')) {
       if (first.toLowerCase() === 'spacer' && /^\d+(px|pt|rem)?$/.test(tokens[1])) {
         attributes.height = tokens[1];
-        id = `spacer_${Math.random().toString(36).slice(2, 8)}`;
+        id = nextDeterministicId('spacer');
         startIdx = 2;
       } else {
         id = tokens[1];
         startIdx = 2;
       }
     } else {
-      id = `group_${Math.random().toString(36).slice(2, 8)}`;
+      id = nextDeterministicId('group');
     }
 
-    // Parse inline attributes like if="..." or style=... or selection: @channel
+    // Parse inline attributes like if="..." or (if: @showExtra) or style=... or selection: @channel
     for (let ti = startIdx; ti < tokens.length; ti++) {
       let token = tokens[ti];
-      if (token.startsWith('{') && token.endsWith('}')) {
+      if ((token.startsWith('{') && token.endsWith('}')) || (token.startsWith('(') && token.endsWith(')'))) {
         token = token.slice(1, -1);
+      } else if (token.startsWith('(')) {
+        token = token.slice(1);
       }
       if (token === 'if:' || token === 'if=') {
         if (ti + 1 < tokens.length) {
           const firstCondToken = tokens[++ti];
           if (firstCondToken.startsWith('"') || firstCondToken.startsWith("'")) {
-            condition = firstCondToken.replace(/^['"]|['"]$/g, '');
+            condition = firstCondToken.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
           } else {
             const condParts = [firstCondToken];
             while (
@@ -247,13 +251,13 @@ export class MarkdownGroupHelper {
             ) {
               condParts.push(tokens[++ti]);
             }
-            condition = condParts.join(' ').replace(/^['"]|['"]$/g, '');
+            condition = condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
           }
         }
       } else if (token.startsWith('if:') || token.startsWith('if=')) {
         const firstCond = token.slice(3);
         if (firstCond.startsWith('"') || firstCond.startsWith("'")) {
-          condition = firstCond.replace(/^['"]|['"]$/g, '');
+          condition = firstCond.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
         } else {
           const condParts = [firstCond];
           while (
@@ -264,13 +268,13 @@ export class MarkdownGroupHelper {
           ) {
             condParts.push(tokens[++ti]);
           }
-          condition = condParts.join(' ').replace(/^['"]|['"]$/g, '');
+          condition = condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
         }
       } else if (token === 'unless:' || token === 'unless=') {
         if (ti + 1 < tokens.length) {
           const firstCondToken = tokens[++ti];
           if (firstCondToken.startsWith('"') || firstCondToken.startsWith("'")) {
-            condition = `!(${firstCondToken.replace(/^['"]|['"]$/g, '')})`;
+            condition = `!(${firstCondToken.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
           } else {
             const condParts = [firstCondToken];
             while (
@@ -281,13 +285,13 @@ export class MarkdownGroupHelper {
             ) {
               condParts.push(tokens[++ti]);
             }
-            condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '')})`;
+            condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
           }
         }
       } else if (token.startsWith('unless:') || token.startsWith('unless=')) {
         const firstCond = token.slice(7);
         if (firstCond.startsWith('"') || firstCond.startsWith("'")) {
-          condition = `!(${firstCond.replace(/^['"]|['"]$/g, '')})`;
+          condition = `!(${firstCond.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
         } else {
           const condParts = [firstCond];
           while (
@@ -298,7 +302,7 @@ export class MarkdownGroupHelper {
           ) {
             condParts.push(tokens[++ti]);
           }
-          condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '')})`;
+          condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
         }
       } else if (token.endsWith(':') && ti + 1 < tokens.length) {
         const k = token.slice(0, -1);

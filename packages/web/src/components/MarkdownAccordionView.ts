@@ -68,6 +68,15 @@ export class MarkdownAccordionView {
       if (style === 'showmore') {
         toggleControl.textContent = nextState ? 'Show less' : 'Show more';
       }
+      accordion.dispatchEvent(new CustomEvent('telemetry', {
+        bubbles: true,
+        composed: true,
+        detail: {
+          component: 'accordion',
+          action: nextState ? 'expand' : 'collapse',
+          id: block.id
+        }
+      }));
     });
 
     accordion.appendChild(trigger);

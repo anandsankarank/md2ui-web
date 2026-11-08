@@ -11,6 +11,7 @@ export * from './entity/MarkdownTheme.js';
 
 // Utilities
 export * from './utility/DateParser.js';
+export * from './utility/DeterministicId.js';
 export * from './utility/MarkdownCustomBody.js';
 export * from './utility/TemplateInterpolator.js';
 export * from './utility/ExpressionEvaluator.js';

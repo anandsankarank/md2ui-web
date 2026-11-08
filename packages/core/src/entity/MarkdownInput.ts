@@ -1,3 +1,5 @@
+import { nextDeterministicId } from '../utility/DeterministicId.js';
+
 export type MarkdownInputType =
   | 'text'
   | 'email'
@@ -213,7 +215,7 @@ export class MarkdownInputParser {
       if (label) {
         id = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
       } else {
-        id = `input_${Math.random().toString(36).slice(2, 8)}`;
+        id = nextDeterministicId('input');
       }
     }
 

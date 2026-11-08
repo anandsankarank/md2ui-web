@@ -1,5 +1,20 @@
 import { MarkdownRuleExpr } from '../entity/MarkdownRuleExpr.js';
 
+export function createSafeRegExp(pattern: string): RegExp {
+  if (!pattern || pattern.length > 512) {
+    return /(?!)/;
+  }
+  // Guard against nested catastrophic backtracking quantifiers such as (a+)+ or (.*)+
+  if (/\([^)]*[+*][^)]*\)[+*?]/.test(pattern)) {
+    return /(?!)/;
+  }
+  try {
+    return new RegExp(pattern);
+  } catch {
+    return /(?!)/;
+  }
+}
+
 export interface Token {
   type: 'OP' | 'WORD' | 'STRING' | 'LIST' | 'REGEX' | 'COMMA';
   value: string;
@@ -148,7 +163,7 @@ export class MarkdownRuleExprParser {
 
       // Identifier / number / keyword
       let word = '';
-      while (i < len && !/\s|[()!<>=\[\],~]/.test(input[i])) {
+      while (i < len && !/\s|[()!<>=\[\],~%#]/.test(input[i])) {
         word += input[i];
         i++;
       }
@@ -256,7 +271,7 @@ class ExprParser {
       return { kind: 'empty' };
     }
 
-    // 2. matches("pattern") or matches(field, "pattern")
+    // 2. matches("pattern") or matches(field, "pattern") or matches(field, ^[A-Z]{3}$)
     if (token.type === 'WORD' && token.value === 'matches') {
       this.consume();
       if (this.peek()?.type === 'OP' && this.peek()?.value === '(') {
@@ -267,16 +282,33 @@ class ExprParser {
 
         if (this.peek()?.type === 'COMMA') {
           this.consume(); // ','
-          const secondArg = this.consume();
+          const patParts: string[] = [];
+          while (this.peek() && !(this.peek()?.type === 'OP' && this.peek()?.value === ')')) {
+            const tok = this.consume()!;
+            if (tok.type === 'LIST') {
+              patParts.push(`[${tok.value}]`);
+            } else {
+              patParts.push(tok.value);
+            }
+          }
           field = firstArg?.value;
-          patternStr = secondArg?.value || '';
+          patternStr = patParts.join('');
+        } else {
+          while (this.peek() && !(this.peek()?.type === 'OP' && this.peek()?.value === ')')) {
+            const tok = this.consume()!;
+            if (tok.type === 'LIST') {
+              patternStr += `[${tok.value}]`;
+            } else {
+              patternStr += tok.value;
+            }
+          }
         }
 
         if (this.peek()?.type === 'OP' && this.peek()?.value === ')') {
           this.consume(); // ')'
         }
 
-        return { kind: 'matches', field, pattern: new RegExp(patternStr) };
+        return { kind: 'matches', field, pattern: createSafeRegExp(patternStr) };
       }
     }
 
@@ -330,7 +362,7 @@ class ExprParser {
         if (op === '~!=') {
           this.consume();
           const target = this.consume();
-          return { kind: 'regexMismatchEmptySafe', field, pattern: new RegExp(target?.value || '') };
+          return { kind: 'regexMismatchEmptySafe', field, pattern: createSafeRegExp(target?.value || '') };
         }
 
         if (op === '==' || op === '=') {
@@ -442,7 +474,7 @@ class ExprParser {
         if (op === '~=') {
           this.consume();
           const target = this.consume();
-          return { kind: 'regexMatch', field, pattern: new RegExp(target ? target.value : '') };
+          return { kind: 'regexMatch', field, pattern: createSafeRegExp(target ? target.value : '') };
         }
 
         // Selection count # (RFC §7.1: field # [op] integer)
@@ -494,7 +526,7 @@ class ExprParser {
       // Check regex literal /pattern/
       if (next && next.type === 'REGEX') {
         this.consume();
-        return { kind: 'regexMatch', field, pattern: new RegExp(next.value) };
+        return { kind: 'regexMatch', field, pattern: createSafeRegExp(next.value) };
       }
 
       return { kind: 'truthy', field };

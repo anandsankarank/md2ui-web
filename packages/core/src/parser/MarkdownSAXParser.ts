@@ -3,6 +3,7 @@ import { MarkdownGroupHelper } from '../entity/MarkdownGroup.js';
 import { MarkdownHandlerRegistry } from './MarkdownHandlerRegistry.js';
 import { MarkdownLineHandler, MarkdownParserContext, MarkdownSAXParserDelegate } from './MarkdownLineHandler.js';
 import { MarkdownUIAccumulator } from './accumulator/MarkdownUIAccumulator.js';
+import { resetDeterministicIds } from '../utility/DeterministicId.js';
 
 export class MarkdownSAXParser {
   private registry: MarkdownHandlerRegistry;
@@ -34,6 +35,7 @@ export class MarkdownSAXParser {
    * Streaming SAX parse: iterates through lines and emits events to delegate.
    */
   parse(markdown: string, delegate: MarkdownSAXParserDelegate): void {
+    resetDeterministicIds();
     this.delegate = delegate;
     this.currentLineNumber = 0;
 
@@ -292,8 +294,11 @@ export class MarkdownSAXParser {
       }
     }
 
-    // Flush any remaining open implicit blocks at EOF
+    // Flush any remaining open implicit blocks and unclosed stateful fences at EOF
     context.closeImplicitBlocks();
+    for (const handler of handlers) {
+      handler.finalize?.(context);
+    }
     this.delegate = null;
   }
 

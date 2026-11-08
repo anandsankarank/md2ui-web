@@ -1,5 +1,6 @@
 import { MarkdownLineHandler, MarkdownParserContext } from './MarkdownLineHandler.js';
 import { MarkdownAction, MarkdownActionHelper } from '../entity/MarkdownAction.js';
+import { nextDeterministicId } from '../utility/DeterministicId.js';
 
 export class ActionLinkHandler implements MarkdownLineHandler {
   readonly priority = 18;
@@ -58,7 +59,7 @@ export class ActionLinkHandler implements MarkdownLineHandler {
               ? trigger.payload.replace(/[^\w-]/g, '_')
               : undefined) ||
             (label ? label.trim().toLowerCase().replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') : undefined) ||
-            `action_${Math.random().toString(36).slice(2, 8)}`;
+            nextDeterministicId('action');
 
           elements.push({
             type: 'action',

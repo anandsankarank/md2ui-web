@@ -248,6 +248,9 @@ describe('Demo App Showcases Integration Tests', () => {
     view.addEventListener('submit', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
     });
+    view.addEventListener('validationError', (e: Event) => {
+      submitDetail = (e as CustomEvent).detail;
+    });
 
     // Find submitRegistration button
     const submitBtn = view.querySelector('#submitRegistration') as HTMLButtonElement;

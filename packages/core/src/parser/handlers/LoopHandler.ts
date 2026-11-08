@@ -54,6 +54,12 @@ export class LoopHandler implements MarkdownLineHandler {
     return false;
   }
 
+  finalize(context: MarkdownParserContext): void {
+    while (this.loopStack.length > 0) {
+      this.handle('~~~', context);
+    }
+  }
+
   reset(): void {
     this.loopStack = [];
   }

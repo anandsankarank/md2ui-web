@@ -1,5 +1,6 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
 import { MarkdownAction, MarkdownActionHelper } from '../../entity/MarkdownAction.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 export class ActionHandler implements MarkdownLineHandler {
   readonly priority = 8;
@@ -76,7 +77,7 @@ export class ActionHandler implements MarkdownLineHandler {
 
     if (trimmed.startsWith('!!!')) {
       context.closeImplicitBlocks();
-      this.actionId = trimmed.slice(3).trim() || `action_${Math.random().toString(36).slice(2, 8)}`;
+      this.actionId = trimmed.slice(3).trim() || nextDeterministicId('action');
       this.inAction = true;
       this.inContent = false;
       this.triggerRaw = '';
@@ -93,6 +94,12 @@ export class ActionHandler implements MarkdownLineHandler {
     }
 
     return false;
+  }
+
+  finalize(context: MarkdownParserContext): void {
+    if (this.inAction) {
+      this.handle('!!!', context);
+    }
   }
 
   reset(): void {

@@ -54,6 +54,9 @@ Create Account
     view.addEventListener('submit', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
     });
+    view.addEventListener('validationError', (e: Event) => {
+      submitDetail = (e as CustomEvent).detail;
+    });
 
     // Find and click the submit button
     const submitBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
@@ -123,6 +126,9 @@ Validate Job Title Only
     view.addEventListener('submit', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
     });
+    view.addEventListener('validationError', (e: Event) => {
+      submitDetail = (e as CustomEvent).detail;
+    });
 
     const submitBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
     submitBtn.click();
@@ -156,6 +162,9 @@ Validate Job Title Only
 
     let submitDetail: any = null;
     view.addEventListener('submit', (e: Event) => {
+      submitDetail = (e as CustomEvent).detail;
+    });
+    view.addEventListener('validationError', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
     });
 
@@ -212,6 +221,9 @@ Save Profile
 
     let submitDetail: any = null;
     view.addEventListener('submit', (e: Event) => {
+      submitDetail = (e as CustomEvent).detail;
+    });
+    view.addEventListener('validationError', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
     });
 

@@ -4,7 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import {
   MarkdownSAXParser,
-  MarkdownValidationEngine
+  MarkdownValidationEngine,
+  TemplateInterpolator,
+  MarkdownRuleExprParser,
+  evaluateRuleExpr,
+  createSafeRegExp
 } from '@a-mdui/core';
 import { MarkdownView } from '../src/MarkdownView.js';
 import { MarkdownBlockView } from '../src/components/MarkdownBlockView.js';
@@ -378,6 +382,131 @@ Hidden details content
       registry.clear();
       expect(registry.getRenderer('myStyle')).toBeUndefined();
       expect(registry.getOverride('heading')).toBeUndefined();
+    });
+  });
+
+  describe('6. Claude Cross-Platform Architecture Gap Review & Shared Conformance Suite', () => {
+    it('executes all shared conformance fixtures from spec/conformance/shared-conformance-fixtures.json', () => {
+      const fixturePath = path.resolve(__dirname, '../../../../../spec/conformance/shared-conformance-fixtures.json');
+      const fixtures = JSON.parse(fs.readFileSync(fixturePath, 'utf-8'));
+
+      for (const tc of fixtures.interpolationCases) {
+        const actual = TemplateInterpolator.interpolate(tc.template, tc.state);
+        if (tc.expected !== undefined) {
+          expect(actual, `Interpolation fixture ${tc.id}`).toBe(tc.expected);
+        }
+        if (tc.expectedContains !== undefined) {
+          expect(actual, `Interpolation fixture ${tc.id}`).toContain(tc.expectedContains);
+        }
+      }
+
+      for (const tc of fixtures.ruleCases) {
+        const parsed = MarkdownRuleExprParser.parse(tc.expr);
+        // In MarkdownUI validation, rule expression evaluating to false means PASS (no error) and true means FAIL (rule triggered)
+        const passEval = evaluateRuleExpr(parsed, tc.passState);
+        expect(passEval, `RuleExpr fixture ${tc.id} passState`).toBe(false);
+        const failEval = evaluateRuleExpr(parsed, tc.failState);
+        expect(failEval, `RuleExpr fixture ${tc.id} failState`).toBe(true);
+      }
+
+      for (const tc of fixtures.activeBranchValidationCases) {
+        const parser = new MarkdownSAXParser();
+        const blocks = parser.parseToBlocks(tc.markdown);
+        const hiddenRes = MarkdownValidationEngine.validateAll(blocks, tc.stateWhenHidden);
+        expect(Object.keys(hiddenRes.errors).sort(), `ActiveBranch fixture ${tc.id} hidden`).toEqual(tc.expectedErrorFieldsWhenHidden.sort());
+
+        const visibleRes = MarkdownValidationEngine.validateAll(blocks, tc.stateWhenVisible);
+        expect(Object.keys(visibleRes.errors).sort(), `ActiveBranch fixture ${tc.id} visible`).toEqual(tc.expectedErrorFieldsWhenVisible.sort());
+      }
+    });
+
+    it('produces deterministic fallback IDs across repeated parses of identical markdown (Item #4)', () => {
+      const md = `
+::: card
+??? text
+[Click](action:doWork)
+:::
+`.trim();
+      const parser = new MarkdownSAXParser();
+      const firstPass = parser.parseToBlocks(md);
+      const secondPass = parser.parseToBlocks(md);
+
+      expect(firstPass[0].id).toBe(secondPass[0].id);
+      expect(firstPass[0].children?.[0].id).toBe(secondPass[0].children?.[0].id);
+      expect(firstPass[0].children?.[0].input?.id).toBe(secondPass[0].children?.[0].input?.id);
+    });
+
+    it('supports numeric-seconds countdown, relativeTime just now & future dates, and balanced brace interpolation (Items #8, #9, #11)', () => {
+      const state: Record<string, unknown> = {
+        timerSec: 300,
+        recentIso: new Date(Date.now() - 2000).toISOString(),
+        futureIso: new Date(Date.now() + 120000).toISOString(),
+        amount: 42
+      };
+
+      const countdownStr = TemplateInterpolator.interpolate('{{timerSec||countdown}}', state);
+      expect(countdownStr).toMatch(/^0[45]:\d{2}$/);
+
+      const justNowStr = TemplateInterpolator.interpolate('{{recentIso||relativeTime}}', state);
+      expect(justNowStr).toBe('just now');
+
+      const futureStr = TemplateInterpolator.interpolate('{{futureIso||relativeTime}}', state);
+      expect(futureStr).toMatch(/^in \d+[smhd]$/);
+
+      const styledCurrency = TemplateInterpolator.interpolate('Total: {{amount||currency}{.bold}}', state);
+      expect(styledCurrency).toBe('Total: $42.00');
+    });
+
+    it('recovers unclosed fences at EOF via handler finalize() (Item #15)', () => {
+      const md = `
+::: card
+#### Unclosed Card Heading
+\`\`\`ts
+const x = 1;
+`.trim();
+      const parser = new MarkdownSAXParser();
+      const blocks = parser.parseToBlocks(md);
+      expect(blocks.length).toBe(1);
+      expect(blocks[0].kind).toBe('group');
+      expect(blocks[0].children?.length).toBe(2);
+      expect(blocks[0].children?.[1].kind).toBe('codeBlock');
+      expect(blocks[0].children?.[1].rawText).toContain('const x = 1;');
+    });
+
+    it('guards against catastrophic backtracking regexes via createSafeRegExp (Item #18)', () => {
+      const unsafe = createSafeRegExp('(a+)+$');
+      expect(unsafe.test('aaaaaaaaaaaaaaaaaaaaaaaaaaaa!')).toBe(false);
+    });
+
+    it('emits telemetry events on action click and accordion toggle (Section 4)', () => {
+      const view = new MarkdownView();
+      document.body.appendChild(view);
+      view.content = `
+^^^ faq: FAQ
+Summary
+vvv
+Expanded body
+^^^
+
+[Run Action](action:ping)
+`.trim();
+
+      const telemetryEvents: any[] = [];
+      view.addEventListener('telemetry', (e: Event) => {
+        telemetryEvents.push((e as CustomEvent).detail);
+      });
+
+      const accTrigger = view.querySelector('.mdui-accordion-trigger') as HTMLButtonElement;
+      accTrigger.click();
+
+      const actionBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
+      actionBtn.click();
+
+      expect(telemetryEvents.length).toBe(2);
+      expect(telemetryEvents[0]).toEqual({ component: 'accordion', action: 'expand', id: 'faq' });
+      expect(telemetryEvents[1]).toEqual({ component: 'action', action: 'click', id: 'ping' });
+
+      document.body.removeChild(view);
     });
   });
 });

@@ -114,6 +114,12 @@ export class DataVariableHandler implements MarkdownLineHandler {
     this.openParens = 0;
   }
 
+  finalize(context: MarkdownParserContext): void {
+    if (this.activeKey) {
+      this.commitVariable(context);
+    }
+  }
+
   reset(): void {
     this.activeKey = null;
     this.buffer = [];

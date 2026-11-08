@@ -1,5 +1,6 @@
 import { InlineSpan } from '../entity/MarkdownBlockType.js';
 import { MarkdownActionHelper } from '../entity/MarkdownAction.js';
+import { nextDeterministicId } from '../utility/DeterministicId.js';
 
 export class MarkdownInlineHandler {
   /**
@@ -213,7 +214,7 @@ export class MarkdownInlineHandler {
                 content: label,
                 url,
                 action: {
-                  id: `action_${Math.random().toString(36).slice(2, 8)}`,
+                  id: parsedAttrs.attributes.id || (label ? label.trim().toLowerCase().replace(/[^\w]+/g, '_').replace(/^_+|_+$/g, '') : '') || nextDeterministicId('action'),
                   label,
                   trigger: parsedTrigger,
                   style: parsedAttrs.style,

@@ -13,6 +13,10 @@ out/
 *.tsbuildinfo
 vite.config.js*
 vite.config.d.ts*
+packages/*/test/**/*.js
+packages/*/test/**/*.d.ts
+packages/*/test/**/*.js.map
+packages/*/test/**/*.d.ts.map
 
 # Test coverage & caches
 coverage/

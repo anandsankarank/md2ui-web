@@ -19,6 +19,7 @@ export interface MarkdownLineHandler {
   readonly name: string;
   canHandle(line: string, context: MarkdownParserContext): boolean;
   handle(line: string, context: MarkdownParserContext): boolean;
+  finalize?(context: MarkdownParserContext): void;
 }
 
 export interface MarkdownImplicitCloseHandler extends MarkdownLineHandler {

@@ -61,8 +61,12 @@ default:
     `.trim();
 
     let submitDetail: any = null;
+    let validationErrorDetail: any = null;
     view.addEventListener('submit', (e: Event) => {
       submitDetail = (e as CustomEvent).detail;
+    });
+    view.addEventListener('validationError', (e: Event) => {
+      validationErrorDetail = (e as CustomEvent).detail;
     });
 
     const nextBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
@@ -71,9 +75,10 @@ default:
     // Click button with invalid form
     nextBtn.click();
 
-    expect(submitDetail).not.toBeNull();
-    expect(submitDetail.valid).toBe(false);
-    expect(submitDetail.errors['fullName']).toBeDefined();
+    expect(submitDetail).toBeNull();
+    expect(validationErrorDetail).not.toBeNull();
+    expect(validationErrorDetail.valid).toBe(false);
+    expect(validationErrorDetail.errors['fullName']).toBeDefined();
 
     // Step MUST NOT have advanced to 2 because submit failed validation!
     expect(view.values['step']).toBe(1);
@@ -85,7 +90,9 @@ default:
     const nextBtn2 = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
     nextBtn2.click();
 
-    // Now validation succeeds and step advances to 2
+    // Now validation succeeds, submit event fires, and step advances to 2
+    expect(submitDetail).not.toBeNull();
+    expect(submitDetail.valid).toBe(true);
     expect(view.values['step']).toBe(2);
 
     document.body.removeChild(view);

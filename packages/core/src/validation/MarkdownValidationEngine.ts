@@ -3,13 +3,14 @@ import { ParsedBlock } from '../entity/MarkdownBlockType.js';
 import { resolveVariablePath } from '../entity/MarkdownVariable.js';
 import { MarkdownRuleExprParser } from '../parser/MarkdownRuleExprParser.js';
 import { evaluateRuleExpr } from '../entity/MarkdownRuleExpr.js';
+import { TemplateInterpolator } from '../utility/TemplateInterpolator.js';
 
 export interface FormValidationResult {
   valid: boolean;
   errors: Record<string, string>;
 }
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 const PHONE_REGEX = /^\+?[\d\s\-().]{7,20}$/;
 
 export class MarkdownValidationEngine {
@@ -135,10 +136,10 @@ export class MarkdownValidationEngine {
       const isPhone = input.typeOf === 'phone' || input.typeOf === 'tel' || input.attributes?.type === 'phone' || input.attributes?.type === 'tel';
 
       if (isEmail && !EMAIL_REGEX.test(strVal)) {
-        return 'Please enter a valid email address.';
+        return 'Please enter a valid email address';
       }
       if (isPhone && !PHONE_REGEX.test(strVal)) {
-        return 'Please enter a valid phone number.';
+        return 'Please enter a valid phone number';
       }
     }
 
@@ -168,7 +169,78 @@ export class MarkdownValidationEngine {
   }
 
   /**
-   * Validates all inputs (from ParsedBlock[] or MarkdownInput[]) and standalone `///` document rules.
+   * Collects only active/visible MarkdownInput definitions from a ParsedBlock tree
+   * according to RFC §7.2 (skipping inactive `:::` if/unless and `|||` branches).
+   */
+  static collectActiveInputs(blocks: ParsedBlock[], state: Record<string, unknown>): MarkdownInput[] {
+    const inputs: MarkdownInput[] = [];
+    const evalCondition = (rawCond: string): boolean => {
+      try {
+        const condStr = TemplateInterpolator.interpolate(rawCond, state);
+        const expr = MarkdownRuleExprParser.parse(condStr);
+        return evaluateRuleExpr(expr, state);
+      } catch {
+        return true;
+      }
+    };
+
+    const walk = (b: ParsedBlock) => {
+      if (b.kind === 'input' && b.input) {
+        inputs.push(b.input);
+        return;
+      }
+
+      if (b.kind === 'group') {
+        const groupCond = b.group?.condition || b.condition || (b.attributes as any)?.condition || b.group?.attributes?.if || b.attributes?.if;
+        const unlessCond = b.group?.attributes?.unless || b.attributes?.unless;
+        if (groupCond && !evalCondition(String(groupCond))) {
+          return;
+        }
+        if (unlessCond && !String(groupCond || '').startsWith('!(') && evalCondition(String(unlessCond))) {
+          return;
+        }
+        if (b.children) b.children.forEach(walk);
+        return;
+      }
+
+      if (b.kind === 'conditional') {
+        const isSwitch = b.isSwitch || Boolean(b.switchCases && b.switchCases.length > 0);
+        if (isSwitch) {
+          const switchVar = b.switchVariable || b.attributes?.switchVariable || b.attributes?.condition || b.condition || '';
+          const rawVal = resolveVariablePath(state, switchVar) ?? state[switchVar];
+          const curVal = rawVal !== undefined && rawVal !== null
+            ? String(rawVal).trim().toLowerCase()
+            : (b.switchCases?.[0]?.value?.trim().toLowerCase() ?? '');
+          const matchedCase = b.switchCases?.find(c => c.value.trim().toLowerCase() === curVal);
+          if (matchedCase) {
+            if (matchedCase.children) matchedCase.children.forEach(walk);
+          } else if (b.defaultChildren) {
+            b.defaultChildren.forEach(walk);
+          }
+          return;
+        }
+
+        const rawCondStr = b.attributes?.condition || b.condition || '';
+        const isVisible = rawCondStr ? evalCondition(String(rawCondStr)) : true;
+        if (isVisible) {
+          if (b.children) b.children.forEach(walk);
+        } else if (b.elseChildren) {
+          b.elseChildren.forEach(walk);
+        }
+        return;
+      }
+
+      if (b.children) b.children.forEach(walk);
+      if (b.elseChildren) b.elseChildren.forEach(walk);
+      if (b.defaultChildren) b.defaultChildren.forEach(walk);
+    };
+
+    blocks.forEach(walk);
+    return inputs;
+  }
+
+  /**
+   * Validates all active inputs (from ParsedBlock[] or MarkdownInput[]) and standalone `///` document rules.
    */
   static validateAll(
     blocksOrInputs: ParsedBlock[] | MarkdownInput[],
@@ -178,9 +250,19 @@ export class MarkdownValidationEngine {
   ): FormValidationResult {
     const isBlockList = blocksOrInputs.length > 0 && 'kind' in blocksOrInputs[0];
     const inputs = isBlockList
-      ? this.collectInputs(blocksOrInputs as ParsedBlock[])
+      ? this.collectActiveInputs(blocksOrInputs as ParsedBlock[], values)
       : (blocksOrInputs as MarkdownInput[]);
-    return this.validateForm(inputs, values, scopedFields, documentRules);
+    let inactiveFieldSet: Set<string> | undefined;
+    if (isBlockList) {
+      const allInputs = this.collectInputs(blocksOrInputs as ParsedBlock[]);
+      const activeIds = new Set(inputs.flatMap(inp => [inp.id, ...(inp.group ? [inp.group] : [])]));
+      inactiveFieldSet = new Set(
+        allInputs
+          .flatMap(inp => [inp.id, ...(inp.group ? [inp.group] : [])])
+          .filter(id => !activeIds.has(id))
+      );
+    }
+    return this.validateForm(inputs, values, scopedFields, documentRules, inactiveFieldSet);
   }
 
   /**
@@ -191,7 +273,8 @@ export class MarkdownValidationEngine {
     inputs: MarkdownInput[],
     state: Record<string, unknown>,
     scopedFields?: string[],
-    documentRules?: Record<string, string[]>
+    documentRules?: Record<string, string[]>,
+    inactiveFieldSet?: Set<string>
   ): FormValidationResult {
     const errors: Record<string, string> = {};
     const hasScope = scopedFields && scopedFields.length > 0;
@@ -217,10 +300,13 @@ export class MarkdownValidationEngine {
       }
     }
 
-    // Evaluate any standalone `///` rules for fields not already failing (or not bound to a MarkdownInput block)
+    // Evaluate any standalone `///` rules for fields not already failing (or not bound to an inactive MarkdownInput block)
     if (allDocRules) {
       for (const [field, ruleList] of Object.entries(allDocRules)) {
         if (normalizedScope && !normalizedScope.includes(field)) {
+          continue;
+        }
+        if (inactiveFieldSet && inactiveFieldSet.has(field)) {
           continue;
         }
         if (errors[field]) continue;

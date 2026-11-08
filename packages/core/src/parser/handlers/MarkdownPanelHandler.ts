@@ -1,5 +1,6 @@
 import { MarkdownLineHandler, MarkdownParserContext } from '../MarkdownLineHandler.js';
 import { MarkdownPanel } from '../../entity/MarkdownPanel.js';
+import { nextDeterministicId } from '../../utility/DeterministicId.js';
 
 export class MarkdownPanelHandler implements MarkdownLineHandler {
   readonly priority = 1;
@@ -106,7 +107,7 @@ export class MarkdownPanelHandler implements MarkdownLineHandler {
       context.closeImplicitBlocks();
       const content = trimmed.slice(3).trim();
       const parts = content.split(/\s+/);
-      const idOrType = parts[0] || `panel_${Math.random().toString(36).slice(2, 8)}`;
+      const idOrType = parts[0] || nextDeterministicId('panel');
       const title = parts.slice(1).join(' ').replace(/^['"]|['"]$/g, '');
 
       this.activePanel = {
@@ -128,6 +129,12 @@ export class MarkdownPanelHandler implements MarkdownLineHandler {
     }
 
     return false;
+  }
+
+  finalize(context: MarkdownParserContext): void {
+    if (this.activePanel) {
+      this.handle('>>>', context);
+    }
   }
 
   reset(): void {

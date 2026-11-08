@@ -43,6 +43,9 @@ Register
       view.addEventListener('submit', (e: Event) => {
         submitDetail = (e as CustomEvent).detail;
       });
+      view.addEventListener('validationError', (e: Event) => {
+        submitDetail = (e as CustomEvent).detail;
+      });
 
       const submitBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
       expect(submitBtn).not.toBeNull();
@@ -97,6 +100,9 @@ Register
 
       let submitDetail: any = null;
       view.addEventListener('submit', (e: Event) => {
+        submitDetail = (e as CustomEvent).detail;
+      });
+      view.addEventListener('validationError', (e: Event) => {
         submitDetail = (e as CustomEvent).detail;
       });
 
@@ -191,6 +197,9 @@ Next Step →
       view.addEventListener('submit', (e: Event) => {
         submitDetail = (e as CustomEvent).detail;
       });
+      view.addEventListener('validationError', (e: Event) => {
+        submitDetail = (e as CustomEvent).detail;
+      });
 
       const nextBtn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
       nextBtn.click();
@@ -246,6 +255,9 @@ Save Title Only
       view.addEventListener('submit', (e: Event) => {
         submitDetail = (e as CustomEvent).detail;
       });
+      view.addEventListener('validationError', (e: Event) => {
+        submitDetail = (e as CustomEvent).detail;
+      });
 
       const btn = view.querySelector('button.mdui-action-btn') as HTMLButtonElement;
       btn.click();
@@ -293,6 +305,9 @@ Submit All
 
       let submitDetail: any = null;
       view.addEventListener('submit', (e: Event) => {
+        submitDetail = (e as CustomEvent).detail;
+      });
+      view.addEventListener('validationError', (e: Event) => {
         submitDetail = (e as CustomEvent).detail;
       });
 

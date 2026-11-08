@@ -605,6 +605,12 @@ export class MarkdownView extends HTMLElement {
   }
 
   private handleAction(action: MarkdownAction): void {
+    this.dispatchEvent(new CustomEvent('telemetry', {
+      bubbles: true,
+      composed: true,
+      detail: { component: 'action', action: 'click', id: action.id }
+    }));
+
     const allTriggers = action.trigger.triggers && action.trigger.triggers.length > 0
       ? action.trigger.triggers
       : [action.trigger];
@@ -622,21 +628,35 @@ export class MarkdownView extends HTMLElement {
         }
 
         const validationRes = this.validateForm(scopedFields);
+        if (!validationRes.valid) {
+          this.dispatchEvent(new CustomEvent('validationError', {
+            bubbles: true,
+            composed: true,
+            detail: {
+              action,
+              id: action.id,
+              formId: tr.payload || action.id,
+              values: { ...this._values },
+              valid: false,
+              errors: validationRes.errors
+            }
+          }));
+          // RFC §8.2: Early exit when validation fails in compound action sequence
+          return;
+        }
+
         this.dispatchEvent(new CustomEvent('submit', {
           bubbles: true,
           composed: true,
           detail: {
             action,
+            id: action.id,
+            formId: tr.payload || action.id,
             values: { ...this._values },
-            valid: validationRes.valid,
-            errors: validationRes.errors
+            valid: true,
+            errors: {}
           }
         }));
-
-        if (!validationRes.valid) {
-          // RFC §8.2: Early exit when validation fails in compound action sequence
-          return;
-        }
       } else if (tr.type === 'url') {
         const rawUrl = tr.payload || '';
         const url = TemplateInterpolator.interpolate(rawUrl, this._values);
@@ -982,12 +1002,12 @@ export class MarkdownView extends HTMLElement {
   }
 
   public validateForm(scopedFields?: string[]): { valid: boolean; errors: Record<string, string> } {
-    const inputs = this.collectAllInputs(this.cachedBlocks);
+    const inputs = MarkdownValidationEngine.collectActiveInputs(this.cachedBlocks, this._values);
     const docRules =
       this._values['__rules__'] && typeof this._values['__rules__'] === 'object'
         ? (this._values['__rules__'] as Record<string, string[]>)
         : undefined;
-    const res = MarkdownValidationEngine.validateForm(inputs, this._values, scopedFields, docRules);
+    const res = MarkdownValidationEngine.validateAll(this.cachedBlocks, this._values, docRules, scopedFields);
 
     for (const input of inputs) {
       const wrapper = this.querySelector(`#wrapper_${input.id}`);
