@@ -201,19 +201,13 @@ export class MarkdownGroupHelper {
       'donutChart', 'progressChart'
     ];
 
-    const gridParenMatch = first.match(/^grid\((\d+)\)$/i);
     const isCompound = first.includes('+') || first.includes(',');
     const isNamespaced = first.includes(':') && !first.startsWith('if:') && !first.startsWith('unless:');
-    const isKnown = Boolean(gridParenMatch) || knownArchetypes.includes(first) || knownArchetypes.includes(first.toLowerCase());
+    const isKnown = knownArchetypes.includes(first) || knownArchetypes.includes(first.toLowerCase());
 
     let startIdx = 1;
     // RFC §6.1 & §10: Built-in archetypes, compound, namespaced, or open-ended custom archetype fallback
-    if (gridParenMatch) {
-      style = 'grid';
-      attributes.columns = gridParenMatch[1];
-    } else {
-      style = first;
-    }
+    style = first;
 
     if (tokens[1] && !tokens[1].includes('=') && !tokens[1].includes(':') && !tokens[1].startsWith('{')) {
       if (first.toLowerCase() === 'spacer' && /^\d+(px|pt|rem)?$/.test(tokens[1])) {
@@ -342,14 +336,7 @@ export class MarkdownGroupHelper {
       }
     }
 
-    const compoundStyles = style.split(/[+,]/).map(s => {
-      const gm = s.trim().match(/^grid\((\d+)\)$/i);
-      if (gm) {
-        attributes.columns = gm[1];
-        return 'grid';
-      }
-      return s.trim();
-    }).filter(Boolean);
+    const compoundStyles = style.split(/[+,]/).map(s => s.trim()).filter(Boolean);
     const isCustomStyle = !isKnown && !compoundStyles.every(s => knownArchetypes.includes(s) || knownArchetypes.includes(s.toLowerCase()));
     if (condition && !attributes.if) {
       attributes.if = condition;

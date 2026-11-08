@@ -391,10 +391,6 @@ export class MarkdownBlockView {
       container.setAttribute('data-layout-bleed', 'true');
     } else if (lowerStyle === 'grid') {
       archetypeClass = 'mdui-grid';
-      const colVal = group?.attributes?.columns || block.attributes?.columns;
-      if (colVal) {
-        container.style.gridTemplateColumns = `repeat(${colVal}, minmax(0, 1fr))`;
-      }
     } else if (lowerStyle === 'row') {
       archetypeClass = 'mdui-row';
     } else if (lowerStyle === 'flow') {
@@ -465,9 +461,6 @@ export class MarkdownBlockView {
       if (lowerCompounds.includes('flow') && !archetypeClass.includes('mdui-flow')) archetypeClass += ' mdui-flow';
       if (lowerCompounds.includes('grid') && !archetypeClass.includes('mdui-grid')) {
         archetypeClass += ' mdui-grid';
-        if (group?.attributes?.columns) {
-          container.style.gridTemplateColumns = `repeat(${group.attributes.columns}, minmax(0, 1fr))`;
-        }
       }
       if (lowerCompounds.includes('column') && !archetypeClass.includes('mdui-column')) archetypeClass += ' mdui-column';
       if (lowerCompounds.includes('auto') && !archetypeClass.includes('mdui-auto')) archetypeClass += ' mdui-auto';
