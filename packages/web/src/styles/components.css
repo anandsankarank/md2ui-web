@@ -87,6 +87,7 @@ hr + .mdui-heading,
 
 .mdui-h1 { font-size: var(--mdui-font-size-h1, 2.25rem); }
 .mdui-h2 { font-size: var(--mdui-font-size-h2, 1.875rem); }
+.mdui-grid .mdui-h2 { font-size: clamp(1.25rem, 4.5vw, 1.65rem); overflow-wrap: anywhere; }
 .mdui-h3 { font-size: var(--mdui-font-size-h3, 1.5rem); }
 .mdui-h4 { font-size: var(--mdui-font-size-h4, 1.25rem); }
 .mdui-h5 { font-size: var(--mdui-font-size-h5, 1.125rem); }

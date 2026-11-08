@@ -135,6 +135,7 @@ export class TemplateInterpolator {
         return `${num.toFixed(1)}%`;
       }
 
+      case 'relative':
       case 'relativetime': {
         const date = DateParser.parse(val as string);
         if (!date) return val;

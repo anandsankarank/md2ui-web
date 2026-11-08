@@ -4,6 +4,7 @@ interface AccordionState {
   id: string;
   title: string;
   style: string;
+  accordionStyle: string;
   isOpen: boolean;
   inZone: 'propertyOrDefault' | 'default' | 'expanded';
 }
@@ -39,7 +40,13 @@ export class AccordionHandler implements MarkdownLineHandler {
         context.emitTag({
           name: 'accordion',
           isStart: false,
-          attributes: { id: acc.id, title: acc.title, style: acc.style, open: acc.isOpen ? 'true' : 'false' }
+          attributes: {
+            id: acc.id,
+            title: acc.title,
+            style: acc.style,
+            accordionStyle: acc.accordionStyle,
+            open: acc.isOpen ? 'true' : 'false'
+          }
         });
         return true;
       }
@@ -56,7 +63,13 @@ export class AccordionHandler implements MarkdownLineHandler {
         context.emitTag({
           name: 'accordion',
           isStart: false,
-          attributes: { id: prev.id, title: prev.title, style: prev.style, open: prev.isOpen ? 'true' : 'false' }
+          attributes: {
+            id: prev.id,
+            title: prev.title,
+            style: prev.style,
+            accordionStyle: prev.accordionStyle,
+            open: prev.isOpen ? 'true' : 'false'
+          }
         });
       }
 
@@ -81,6 +94,7 @@ export class AccordionHandler implements MarkdownLineHandler {
         id,
         title,
         style: 'chevron',
+        accordionStyle: 'chevron',
         isOpen,
         inZone: 'propertyOrDefault'
       };
@@ -92,6 +106,7 @@ export class AccordionHandler implements MarkdownLineHandler {
           id,
           title,
           style: 'chevron',
+          accordionStyle: 'chevron',
           open: isOpen ? 'true' : 'false'
         }
       });
@@ -101,7 +116,9 @@ export class AccordionHandler implements MarkdownLineHandler {
     // 3. Property lines in property zone
     if (this.currentAccordion && this.currentAccordion.inZone === 'propertyOrDefault') {
       if (trimmed.startsWith('style:')) {
-        this.currentAccordion.style = trimmed.slice(6).trim();
+        const rawStyle = trimmed.slice(6).trim();
+        this.currentAccordion.style = rawStyle;
+        this.currentAccordion.accordionStyle = rawStyle.toLowerCase() === 'showmore' ? 'showMore' : rawStyle;
         return true;
       }
       if (trimmed === '---') {

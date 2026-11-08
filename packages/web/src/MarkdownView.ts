@@ -10,6 +10,7 @@ import {
   TemplateInterpolator
 } from '@a-mdui/core';
 import { MarkdownBlockView } from './components/MarkdownBlockView.js';
+import { MarkdownConditionalView } from './components/MarkdownConditionalView.js';
 import { AdaptiveVerticalLayout } from './adaptive/AdaptiveVerticalLayout.js';
 import { applyTheme, defaultTheme } from './styles/themes.js';
 import { MarkdownCustomStyleRegistry, globalCustomStyleRegistry } from './custom/MarkdownCustomStyleRegistry.js';
@@ -42,6 +43,7 @@ export class MarkdownView extends HTMLElement {
   private parser = new MarkdownSAXParser();
   private cachedBlocks: ParsedBlock[] = [];
   private isRendering = false;
+  public activeTimers: Array<ReturnType<typeof setInterval>> = [];
 
   constructor() {
     super();
@@ -104,6 +106,23 @@ export class MarkdownView extends HTMLElement {
   set registry(val: MarkdownCustomStyleRegistry) {
     this._registry = val;
     this.render();
+  }
+
+  get customRegistry(): MarkdownCustomStyleRegistry {
+    return this._registry;
+  }
+
+  set customRegistry(val: MarkdownCustomStyleRegistry) {
+    this._registry = val;
+    this.render();
+  }
+
+  public clearTimers(): void {
+    for (const timer of this.activeTimers) {
+      clearInterval(timer);
+    }
+    this.activeTimers = [];
+    MarkdownConditionalView.clearTimers();
   }
 
   /**
@@ -189,6 +208,7 @@ export class MarkdownView extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.clearTimers();
     this.layout.detach();
   }
 
@@ -224,6 +244,7 @@ export class MarkdownView extends HTMLElement {
   }
 
   private reparseAndRender(): void {
+    this.clearTimers();
     if (!this._content) {
       this.innerHTML = '';
       return;
@@ -240,6 +261,10 @@ export class MarkdownView extends HTMLElement {
         this._values[k] = v;
         hasNewVars = true;
       }
+    }
+
+    if (docVars['__rules__']) {
+      this._values['__rules__'] = docVars['__rules__'];
     }
 
     const computedMap = docVars['__computed_vars__'] as Record<string, string> | undefined;
@@ -259,6 +284,21 @@ export class MarkdownView extends HTMLElement {
 
     this.collectPanels();
     this.render();
+
+    if (/\{\{[^}]*\b(?:countdown|relativeTime|relative)\b[^}]*\}\}/i.test(this._content)) {
+      const timerId = setInterval(() => {
+        const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+        const hasFocusedInput =
+          activeEl &&
+          this.contains(activeEl) &&
+          (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+        if (!hasFocusedInput) {
+          this.recomputeVariables();
+          this.updateLiveBindings();
+        }
+      }, 1000);
+      this.activeTimers.push(timerId);
+    }
 
     if (hasNewVars) {
       this.dispatchEvent(new CustomEvent('valuesChange', {
@@ -404,7 +444,7 @@ export class MarkdownView extends HTMLElement {
     }
   }
 
-  private render(): void {
+  public render(): void {
     if (this.isRendering) return;
     this.isRendering = true;
 
@@ -664,10 +704,19 @@ export class MarkdownView extends HTMLElement {
 
         if (arrayKey && itemPayload) {
           const evaluated = this.evaluateActionPayload(itemPayload);
-          const existing = this._values[arrayKey];
-          const arr = Array.isArray(existing) ? [...existing] : [];
-          arr.push(evaluated);
-          this.handleStateChange(arrayKey, arr);
+          const isEmptyString = typeof evaluated === 'string' && evaluated.trim() === '';
+          const isEmptyObj =
+            evaluated !== null &&
+            typeof evaluated === 'object' &&
+            !Array.isArray(evaluated) &&
+            ((typeof (evaluated as any).title === 'string' && (evaluated as any).title.trim() === '') ||
+              (typeof (evaluated as any).name === 'string' && (evaluated as any).name.trim() === ''));
+          if (!isEmptyString && !isEmptyObj && evaluated !== undefined && evaluated !== null) {
+            const existing = this._values[arrayKey];
+            const arr = Array.isArray(existing) ? [...existing] : [];
+            arr.push(evaluated);
+            this.handleStateChange(arrayKey, arr);
+          }
         }
       } else if (tr.type === 'delete' || tr.type === 'remove-item') {
         let arrayKey = '';
@@ -934,7 +983,11 @@ export class MarkdownView extends HTMLElement {
 
   public validateForm(scopedFields?: string[]): { valid: boolean; errors: Record<string, string> } {
     const inputs = this.collectAllInputs(this.cachedBlocks);
-    const res = MarkdownValidationEngine.validateForm(inputs, this._values, scopedFields);
+    const docRules =
+      this._values['__rules__'] && typeof this._values['__rules__'] === 'object'
+        ? (this._values['__rules__'] as Record<string, string[]>)
+        : undefined;
+    const res = MarkdownValidationEngine.validateForm(inputs, this._values, scopedFields, docRules);
 
     for (const input of inputs) {
       const wrapper = this.querySelector(`#wrapper_${input.id}`);

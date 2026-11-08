@@ -133,7 +133,12 @@ export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
       if (tag.group.id) block.id = tag.group.id;
     }
     if (tag.action) block.action = { ...block.action, ...tag.action };
-    if (tag.attributes) block.attributes = { ...block.attributes, ...tag.attributes };
+    if (tag.attributes) {
+      block.attributes = { ...block.attributes, ...tag.attributes };
+      if (block.kind === 'accordion' && (tag.attributes.accordionStyle || tag.attributes.style)) {
+        block.accordionStyle = tag.attributes.accordionStyle || tag.attributes.style;
+      }
+    }
 
     if (tag.text && !block.rawText) {
       block.rawText = tag.text;

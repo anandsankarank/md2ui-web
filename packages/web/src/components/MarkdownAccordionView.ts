@@ -32,7 +32,8 @@ export class MarkdownAccordionView {
       titleSpan.textContent = block.attributes?.title || 'Details';
     }
 
-    const style = block.attributes?.style || block.accordionStyle || 'chevron';
+    const rawStyle = block.accordionStyle || block.attributes?.accordionStyle || block.attributes?.style || 'chevron';
+    const style = rawStyle.toLowerCase();
 
     let toggleControl: HTMLElement;
     if (style === 'showmore') {

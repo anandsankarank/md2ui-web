@@ -38,39 +38,210 @@ export class MarkdownSAXParser {
     this.currentLineNumber = 0;
 
     const rawLines = markdown.split(/\r?\n/);
-    const lines: string[] = [];
+
+    // First pass: strip comments outside fenced code blocks
+    const uncommentedLines: string[] = [];
     let inCommentBlock = false;
-    for (const rawLine of rawLines) {
-      const trimmed = rawLine.trim();
+    let inCodeFence = false;
+
+    for (const originalLine of rawLines) {
+      let line = originalLine;
+      const rawTrimmed = line.trim();
+
+      if (!inCommentBlock && rawTrimmed.startsWith('```')) {
+        inCodeFence = !inCodeFence;
+        uncommentedLines.push(line);
+        continue;
+      }
+
+      if (inCodeFence) {
+        uncommentedLines.push(line);
+        continue;
+      }
+
+      let hadComment = false;
+
       if (inCommentBlock) {
-        if (trimmed.includes('-->')) {
-          inCommentBlock = false;
+        hadComment = true;
+        const endIdx = line.indexOf('-->');
+        if (endIdx === -1) {
+          continue;
         }
-        continue;
+        inCommentBlock = false;
+        line = line.slice(endIdx + 3);
       }
-      if (trimmed.startsWith('<!--')) {
-        if (!trimmed.includes('-->')) {
+
+      while (line.includes('<!--')) {
+        hadComment = true;
+        const startIdx = line.indexOf('<!--');
+        const endIdx = line.indexOf('-->', startIdx + 4);
+        if (endIdx !== -1) {
+          line = line.slice(0, startIdx) + line.slice(endIdx + 3);
+        } else {
           inCommentBlock = true;
+          line = line.slice(0, startIdx);
+          break;
         }
+      }
+
+      if (hadComment && line.trim() === '') {
         continue;
       }
-      if (trimmed.startsWith(':::') && !trimmed.startsWith('::::') && trimmed.includes('|')) {
+
+      const trimmedAfterHtml = line.trim();
+      if (trimmedAfterHtml.startsWith('//') && !trimmedAfterHtml.startsWith('///')) {
+        continue;
+      }
+
+      uncommentedLines.push(line);
+    }
+
+    // Count multi-line group open vs close fences to distinguish single-line `::: spacer` from `::: spacer \n :::`
+    let nonSpacerOpenFences = 0;
+    let closeFences = 0;
+    let scanCodeFence = false;
+    for (const l of uncommentedLines) {
+      const t = l.trim();
+      if (t.startsWith('```')) {
+        scanCodeFence = !scanCodeFence;
+        continue;
+      }
+      if (scanCodeFence) continue;
+      if (t === ':::') {
+        closeFences++;
+      } else if (t.startsWith(':::') && !t.startsWith('::::')) {
+        const isPipeSingle = MarkdownGroupHelper.splitSingleLineCells(t.replace(/^:::\s*/, '')).length >= 2;
+        const isSpacer = /^:::\s*spacer\b/i.test(t);
+        if (!isPipeSingle && !isSpacer) {
+          nonSpacerOpenFences++;
+        }
+      }
+    }
+
+    const lines: string[] = [];
+    inCodeFence = false;
+    for (let idx = 0; idx < uncommentedLines.length; idx++) {
+      const rawLine = uncommentedLines[idx];
+      const trimmed = rawLine.trim();
+
+      if (trimmed.startsWith('```')) {
+        inCodeFence = !inCodeFence;
+        lines.push(rawLine);
+        continue;
+      }
+
+      if (inCodeFence) {
+        lines.push(rawLine);
+        continue;
+      }
+
+      if (trimmed.startsWith(':::') && !trimmed.startsWith('::::') && trimmed !== ':::') {
         const parsed = MarkdownGroupHelper.parseFence(trimmed);
         if (parsed.singleLineContent) {
-          const cells = parsed.singleLineContent.split('|').map(c => c.trim()).filter(Boolean);
-          if (cells.length > 0) {
-            const firstCell = cells[0];
-            const firstParts = firstCell.split(/\s+/);
-            const style = firstParts[0];
-            cells[0] = firstParts.slice(1).join(' ');
+          const rawCells = MarkdownGroupHelper.splitSingleLineCells(parsed.singleLineContent);
+          if (rawCells.length >= 2) {
+            const firstCell = rawCells[0].trim();
+            // Tokenize firstCell preserving quotes
+            const tokens: string[] = [];
+            let cur = '';
+            let inQ: string | null = null;
+            for (let ci = 0; ci < firstCell.length; ci++) {
+              const ch = firstCell[ci];
+              if ((ch === '"' || ch === "'") && (inQ === null || inQ === ch)) {
+                inQ = inQ === null ? ch : null;
+                cur += ch;
+              } else if (/\s/.test(ch) && !inQ) {
+                if (cur) {
+                  tokens.push(cur);
+                  cur = '';
+                }
+              } else {
+                cur += ch;
+              }
+            }
+            if (cur) tokens.push(cur);
 
-            lines.push(`::: ${style}`);
+            const fenceTokens: string[] = [];
+            let contentStartTokenIdx = tokens.length;
+
+            if (tokens.length > 0) {
+              fenceTokens.push(tokens[0]); // style
+              let ti = 1;
+              while (ti < tokens.length) {
+                const tok = tokens[ti];
+                if (tok === 'if:' || tok === 'if=' || tok === 'unless:' || tok === 'unless=') {
+                  fenceTokens.push(tok);
+                  ti++;
+                  while (
+                    ti < tokens.length &&
+                    !tokens[ti].startsWith('#') &&
+                    !tokens[ti].startsWith('*') &&
+                    !tokens[ti].startsWith('[') &&
+                    !/^[a-zA-Z0-9_-]+[:=]/.test(tokens[ti])
+                  ) {
+                    fenceTokens.push(tokens[ti]);
+                    if (tokens[ti].endsWith('"') || tokens[ti].endsWith("'")) {
+                      ti++;
+                      break;
+                    }
+                    ti++;
+                  }
+                } else if (/^(?:if|unless)[:=]/i.test(tok)) {
+                  fenceTokens.push(tok);
+                  ti++;
+                } else if (/^[a-zA-Z0-9_-]+[:=]/.test(tok)) {
+                  fenceTokens.push(tok);
+                  if (tok.endsWith(':') && ti + 1 < tokens.length) {
+                    fenceTokens.push(tokens[++ti]);
+                  }
+                  ti++;
+                } else if (
+                  ti === 1 &&
+                  /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(tok) &&
+                  ((tokens.length === 2 && rawCells.length >= 3) ||
+                    (tokens.length > 2 && /^[a-zA-Z0-9_-]+[:=]/.test(tokens[2])))
+                ) {
+                  fenceTokens.push(tok);
+                  ti++;
+                } else {
+                  contentStartTokenIdx = ti;
+                  break;
+                }
+              }
+            }
+
+            rawCells[0] = tokens.slice(contentStartTokenIdx).join(' ');
+            const cells = rawCells.map(c => c.trim()).filter(Boolean);
+
+            lines.push(`::: ${fenceTokens.join(' ')}`);
             for (const cell of cells) {
               if (cell.trim()) lines.push(cell.trim());
             }
             lines.push(':::');
             continue;
           }
+        }
+
+        // Single-line `::: spacer` or `::: spacer <height>` without `|`
+        if (/^:::\s*spacer(?:\s+.*)?$/i.test(trimmed)) {
+          let nextNonEmpty = '';
+          for (let j = idx + 1; j < uncommentedLines.length; j++) {
+            if (uncommentedLines[j].trim() !== '') {
+              nextNonEmpty = uncommentedLines[j].trim();
+              break;
+            }
+          }
+          const hasHeaderAttrNext = /^(?:height|size|width)\s*:/i.test(nextNonEmpty);
+          const hasExplicitCloseNext = nextNonEmpty === ':::' && closeFences > nonSpacerOpenFences;
+
+          lines.push(rawLine);
+          if (!hasHeaderAttrNext && !hasExplicitCloseNext) {
+            lines.push(':::');
+          } else if (hasExplicitCloseNext) {
+            // Consume one excess close fence count so subsequent spacers are evaluated accurately
+            closeFences--;
+          }
+          continue;
         }
       }
       lines.push(rawLine);

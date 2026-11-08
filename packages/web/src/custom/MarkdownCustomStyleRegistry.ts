@@ -40,6 +40,11 @@ export class MarkdownCustomStyleRegistry {
   has(styleName: string): boolean {
     return this.customRenderers.has(styleName.toLowerCase());
   }
+
+  clear(): void {
+    this.customRenderers.clear();
+    this.elementOverrides.clear();
+  }
 }
 
 export const globalCustomStyleRegistry = new MarkdownCustomStyleRegistry();

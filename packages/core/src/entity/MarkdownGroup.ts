@@ -41,6 +41,80 @@ export interface MarkdownGroup {
 }
 
 export class MarkdownGroupHelper {
+  /**
+   * Splits single-line container content on `|` only when `|` is a cell separator
+   * (outside `{{ ... }}`, `[...](...)`, quotes, and not `||` or `\|`).
+   */
+  static splitSingleLineCells(content: string): string[] {
+    const cells: string[] = [];
+    let current = '';
+    let inQuote: string | null = null;
+    let interpDepth = 0;
+    let bracketDepth = 0;
+    let parenDepth = 0;
+
+    for (let i = 0; i < content.length; i++) {
+      const ch = content[i];
+      if (ch === '\\' && i + 1 < content.length) {
+        current += ch + content[i + 1];
+        i++;
+        continue;
+      }
+
+      if ((ch === '"' || ch === "'") && interpDepth === 0) {
+        if (inQuote === null) {
+          inQuote = ch;
+        } else if (inQuote === ch) {
+          inQuote = null;
+        }
+        current += ch;
+        continue;
+      }
+
+      if (!inQuote) {
+        if (ch === '{' && content[i + 1] === '{') {
+          interpDepth++;
+          current += '{{';
+          i++;
+          continue;
+        }
+        if (ch === '}' && content[i + 1] === '}' && interpDepth > 0) {
+          interpDepth--;
+          current += '}}';
+          i++;
+          continue;
+        }
+        if (interpDepth === 0) {
+          if (ch === '[') bracketDepth++;
+          else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+          else if (ch === '(') parenDepth++;
+          else if (ch === ')' && parenDepth > 0) parenDepth--;
+        }
+      }
+
+      if (
+        ch === '|' &&
+        !inQuote &&
+        interpDepth === 0 &&
+        bracketDepth === 0 &&
+        parenDepth === 0 &&
+        content[i + 1] !== '|' &&
+        (i === 0 || content[i - 1] !== '|')
+      ) {
+        cells.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+
+    if (current.trim().length > 0 || cells.length > 0) {
+      cells.push(current.trim());
+    }
+
+    return cells;
+  }
+
   static parseFence(line: string): {
     id: string;
     style: string;
@@ -65,10 +139,11 @@ export class MarkdownGroupHelper {
 
     // Check if single line shortcut with pipe delimiter: e.g. ::: neutralCard ### $120k | **MRR**
     let singleLineContent: string | undefined;
-    let mainHeader = content;
-    const pipeIdx = content.indexOf('|');
-    if (pipeIdx !== -1) {
-      singleLineContent = content;
+    const cleanContent = content.replace(/\s*:::\s*$/, '');
+    let mainHeader = cleanContent;
+    const splitCells = this.splitSingleLineCells(cleanContent);
+    if (splitCells.length >= 2) {
+      singleLineContent = cleanContent;
     }
 
     // Tokenize preserving quoted strings
@@ -90,6 +165,17 @@ export class MarkdownGroupHelper {
       }
     }
     if (curToken) tokens.push(curToken);
+
+    // Join comma/plus-separated compound style tokens that have spaces after `,` or `+` (e.g. `card, elevated, grid(2)`)
+    while (
+      tokens.length > 1 &&
+      (tokens[0].endsWith(',') ||
+        tokens[0].endsWith('+') ||
+        tokens[1].startsWith(',') ||
+        tokens[1].startsWith('+'))
+    ) {
+      tokens[0] = tokens[0] + tokens.splice(1, 1)[0];
+    }
 
     const first = tokens[0] || 'plain';
 
@@ -114,7 +200,7 @@ export class MarkdownGroupHelper {
     ];
 
     const gridParenMatch = first.match(/^grid\((\d+)\)$/i);
-    const isCompound = first.includes('+');
+    const isCompound = first.includes('+') || first.includes(',');
     const isNamespaced = first.includes(':') && !first.startsWith('if:') && !first.startsWith('unless:');
     const isKnown = Boolean(gridParenMatch) || knownArchetypes.includes(first) || knownArchetypes.includes(first.toLowerCase());
 
@@ -217,24 +303,37 @@ export class MarkdownGroupHelper {
       } else if (token.endsWith(':') && ti + 1 < tokens.length) {
         const k = token.slice(0, -1);
         const v = tokens[++ti].replace(/^['"]|['"]$/g, '');
+        if (k === 'id') id = v;
         attributes[k] = v;
       } else if (token.includes('=')) {
         const eq = token.indexOf('=');
         const k = token.slice(0, eq);
         const v = token.slice(eq + 1).replace(/^['"]|['"]$/g, '');
+        if (k === 'id') id = v;
         attributes[k] = v;
       } else if (token.includes(':')) {
         const colon = token.indexOf(':');
         const k = token.slice(0, colon);
         const v = token.slice(colon + 1).replace(/^['"]|['"]$/g, '');
+        if (k === 'id') id = v;
         attributes[k] = v;
       } else {
         attributes[token] = 'true';
       }
     }
 
-    const compoundStyles = style.split('+');
-    const isCustomStyle = !isKnown && !compoundStyles.every(s => knownArchetypes.includes(s));
+    const compoundStyles = style.split(/[+,]/).map(s => {
+      const gm = s.trim().match(/^grid\((\d+)\)$/i);
+      if (gm) {
+        attributes.columns = gm[1];
+        return 'grid';
+      }
+      return s.trim();
+    }).filter(Boolean);
+    const isCustomStyle = !isKnown && !compoundStyles.every(s => knownArchetypes.includes(s) || knownArchetypes.includes(s.toLowerCase()));
+    if (condition && !attributes.if) {
+      attributes.if = condition;
+    }
 
     return {
       id,

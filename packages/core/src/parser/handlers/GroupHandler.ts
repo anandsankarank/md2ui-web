@@ -22,34 +22,36 @@ export class GroupHandler implements MarkdownLineHandler {
     const trimmed = line.trim();
 
     // Check for closing ::: of the current top group
-    if (trimmed === ':::' && this.groupStack.length > 0) {
-      context.closeImplicitBlocks();
-      const top = this.groupStack.pop()!;
-      const headerAttrs = this.parseHeaderAttributes(top.headerLines);
-      if (headerAttrs.style) {
-        if (!top.group.id || top.group.id.startsWith('group_')) {
-          top.group.id = top.group.style;
+    if (trimmed === ':::') {
+      if (this.groupStack.length > 0) {
+        context.closeImplicitBlocks();
+        const top = this.groupStack.pop()!;
+        const headerAttrs = this.parseHeaderAttributes(top.headerLines);
+        if (headerAttrs.style) {
+          if (!top.group.id || top.group.id.startsWith('group_')) {
+            top.group.id = top.group.style;
+          }
+          top.group.style = headerAttrs.style;
+          top.group.compoundStyles = headerAttrs.style.split(/[+,]/).map(s => s.trim()).filter(Boolean);
         }
-        top.group.style = headerAttrs.style;
-        top.group.compoundStyles = headerAttrs.style.split('+');
-      }
-      if (headerAttrs.id) {
-        top.group.id = headerAttrs.id;
-      }
-      top.group.attributes = { ...top.group.attributes, ...headerAttrs };
+        if (headerAttrs.id) {
+          top.group.id = headerAttrs.id;
+        }
+        top.group.attributes = { ...top.group.attributes, ...headerAttrs };
 
-      context.emitTag({
-        name: 'group',
-        isStart: false,
-        group: top.group,
-        text: top.bodyLines.join('\n'),
-        attributes: {
-          id: top.group.id,
-          style: top.group.style,
-          compoundStyles: top.group.compoundStyles,
-          ...top.group.attributes
-        }
-      });
+        context.emitTag({
+          name: 'group',
+          isStart: false,
+          group: top.group,
+          text: top.bodyLines.join('\n'),
+          attributes: {
+            id: top.group.id,
+            style: top.group.style,
+            compoundStyles: top.group.compoundStyles,
+            ...top.group.attributes
+          }
+        });
+      }
       return true;
     }
 
@@ -60,7 +62,7 @@ export class GroupHandler implements MarkdownLineHandler {
 
       // Handle single-line shortcut with pipe delimiter: e.g. ::: neutralCard ### $120k | **MRR**
       if (parsed.singleLineContent) {
-        const cells = parsed.singleLineContent.split('|').map(c => c.trim()).filter(Boolean);
+        const cells = MarkdownGroupHelper.splitSingleLineCells(parsed.singleLineContent).map(c => c.trim()).filter(Boolean);
         // First cell has archetype
         const firstCell = cells[0];
         const firstParts = firstCell.split(/\s+/);
@@ -70,7 +72,7 @@ export class GroupHandler implements MarkdownLineHandler {
         const singleGroup: MarkdownGroup = {
           id: `group_${Math.random().toString(36).slice(2, 8)}`,
           style,
-          compoundStyles: style.split('+'),
+          compoundStyles: style.split(/[+,]/).map(s => s.trim()).filter(Boolean),
           attributes: {},
           isSingleLine: true,
           singleLineCells: cells

@@ -39,6 +39,7 @@ export interface InlineSpan {
   action?: MarkdownAction;
   fontStyle?: string;
   colorName?: string;
+  bgColor?: string;
   children?: InlineSpan[];
 }
 

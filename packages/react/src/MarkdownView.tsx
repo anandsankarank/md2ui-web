@@ -1,7 +1,24 @@
 import React, { useEffect, useRef } from 'react';
 import '@a-mdui/web';
-import { MarkdownView as WebMarkdownView, MarkdownPaddingValue } from '@a-mdui/web';
+import { MarkdownView as WebMarkdownView, MarkdownPaddingValue, CustomBlockRenderer } from '@a-mdui/web';
 import { MarkdownTheme, MarkdownAction, MarkdownElementKind } from '@a-mdui/core';
+
+const BUILTIN_ELEMENT_KINDS = new Set([
+  'heading',
+  'paragraph',
+  'list',
+  'code',
+  'blockquote',
+  'table',
+  'image',
+  'divider',
+  'action',
+  'input',
+  'alert',
+  'accordion',
+  'group',
+  'panel'
+]);
 
 export interface MarkdownViewProps {
   content?: string;
@@ -12,6 +29,7 @@ export interface MarkdownViewProps {
   onSubmit?: (detail: { action: MarkdownAction; values: Record<string, unknown>; valid: boolean }) => void;
   theme?: MarkdownTheme;
   classNames?: Partial<Record<MarkdownElementKind, string>>;
+  customComponents?: Record<string, CustomBlockRenderer>;
   className?: string;
   style?: React.CSSProperties;
   markdownPadding?: MarkdownPaddingValue;
@@ -26,6 +44,7 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   onSubmit,
   theme,
   classNames,
+  customComponents,
   className,
   style,
   markdownPadding
@@ -36,13 +55,23 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
     const el = ref.current;
     if (!el) return;
 
+    if (customComponents !== undefined) {
+      el.customRegistry.clear();
+      for (const [name, renderer] of Object.entries(customComponents)) {
+        el.customRegistry.register(name, renderer);
+        if (BUILTIN_ELEMENT_KINDS.has(name.toLowerCase())) {
+          el.customRegistry.override(name, renderer);
+        }
+      }
+      el.render();
+    }
     if (content !== undefined) el.content = content;
     if (src !== undefined) el.setAttribute('src', src);
     if (values !== undefined) el.values = values;
     if (theme !== undefined) el.theme = theme;
     if (classNames !== undefined) el.classNames = classNames;
     if (markdownPadding !== undefined) el.markdownPadding(markdownPadding);
-  }, [content, src, values, theme, classNames, markdownPadding]);
+  }, [content, src, values, theme, classNames, customComponents, markdownPadding]);
 
   useEffect(() => {
     const el = ref.current;

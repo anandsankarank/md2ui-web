@@ -54,43 +54,49 @@ export class MarkdownInlineHandler {
           let nextIndex = end + 2;
           let fontStyle: string | undefined;
           let colorName: string | undefined;
+          let bgColor: string | undefined;
+
+          const parseStyleParts = (styleSpec: string) => {
+            const parts = styleSpec.split(',').map(s => s.trim());
+            const fontStyles: string[] = fontStyle ? [fontStyle] : [];
+            for (const part of parts) {
+              if (part.startsWith('.')) {
+                fontStyles.push(part.slice(1));
+              } else if (part.toLowerCase().startsWith('bg:')) {
+                bgColor = part.slice(3).trim();
+              } else if (part.length > 0) {
+                colorName = part;
+              }
+            }
+            if (fontStyles.length > 0) {
+              fontStyle = fontStyles.join(' ');
+            }
+          };
 
           // Form 1 per SYNTAX.md §890: {{expr}}{style} e.g. {{price||currency}{.headline}}
           if (text[nextIndex] === '{' && text[nextIndex + 1] !== '{') {
             const endStyle = text.indexOf('}', nextIndex + 1);
             if (endStyle !== -1) {
               const styleSpec = text.slice(nextIndex + 1, endStyle);
-              const parts = styleSpec.split(',').map(s => s.trim());
-              for (const part of parts) {
-                if (part.startsWith('.')) fontStyle = part.slice(1);
-                else if (part.length > 0) colorName = part;
-              }
+              parseStyleParts(styleSpec);
               nextIndex = endStyle + 1;
             }
           }
 
-          if (!fontStyle && !colorName) {
+          if (!fontStyle && !colorName && !bgColor) {
             // Form 2: 4th pipe segment: {{price|0|currency|.bold,blue}} or {{status|||red}}
             const pipeSegments = expr.split('|');
             if (pipeSegments.length >= 4) {
               const styleSpec = pipeSegments[3].trim();
-              const parts = styleSpec.split(',').map(s => s.trim());
-              for (const part of parts) {
-                if (part.startsWith('.')) fontStyle = part.slice(1);
-                else if (part.length > 0) colorName = part;
-              }
+              parseStyleParts(styleSpec);
               expr = pipeSegments.slice(0, 3).join('|');
             } else {
               // Form 3: Legacy colon suffix: {{status:.bold,red}} or {{monthlyRate||currency:.headline,teal}} or {{userName|Guest:.bold,accent}}
               const lastSeg = pipeSegments[pipeSegments.length - 1];
-              const colonMatch = lastSeg.match(/:(\.[a-zA-Z]+|[a-zA-Z]+)(?:,(\.[a-zA-Z]+|[a-zA-Z]+))?$/);
+              const colonMatch = lastSeg.match(/:(\.[a-zA-Z]+|#[a-fA-F0-9]{3,8}|bg:[^\s,]+|[a-zA-Z]+)(?:,\s*(\.[a-zA-Z]+|#[a-fA-F0-9]{3,8}|bg:[^\s,]+|[a-zA-Z]+))*$/);
               if (colonMatch) {
                 const styleSpec = lastSeg.slice(colonMatch.index! + 1);
-                const parts = styleSpec.split(',').map(s => s.trim());
-                for (const part of parts) {
-                  if (part.startsWith('.')) fontStyle = part.slice(1);
-                  else if (part.length > 0) colorName = part;
-                }
+                parseStyleParts(styleSpec);
                 pipeSegments[pipeSegments.length - 1] = lastSeg.slice(0, colonMatch.index!);
                 expr = pipeSegments.join('|');
               }
@@ -101,20 +107,26 @@ export class MarkdownInlineHandler {
             type: 'interpolation',
             content: expr,
             fontStyle,
-            colorName
+            colorName,
+            ...(bgColor ? { bgColor } : {})
           });
           i = nextIndex;
           continue;
         }
       }
 
-      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title}text{}
+      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title}text{} or {#hex}text{}
       if (text[i] === '{' && text[i + 1] !== '{' && text[i + 1] !== '}') {
         const closeBrace = text.indexOf('}', i + 1);
         if (closeBrace !== -1) {
           const spec = text.slice(i + 1, closeBrace);
-          // Only if spec looks like a style (.font, color, or comma)
-          const isStyleSpec = spec.startsWith('.') || spec.includes(',') || /^[a-zA-Z]+$/.test(spec);
+          // Only if spec looks like a style (.font, #hex, bg:color, color, or comma)
+          const isStyleSpec =
+            spec.startsWith('.') ||
+            spec.startsWith('#') ||
+            spec.toLowerCase().startsWith('bg:') ||
+            spec.includes(',') ||
+            /^[a-zA-Z]+$/.test(spec);
           if (isStyleSpec) {
             const closingTag = text.indexOf('{}', closeBrace + 1);
             if (closingTag !== -1) {
@@ -124,14 +136,21 @@ export class MarkdownInlineHandler {
 
               let fontStyle: string | undefined;
               let colorName: string | undefined;
+              let bgColor: string | undefined;
 
               const parts = spec.split(',').map(s => s.trim());
+              const fontStyles: string[] = [];
               for (const part of parts) {
                 if (part.startsWith('.')) {
-                  fontStyle = part.slice(1);
+                  fontStyles.push(part.slice(1));
+                } else if (part.toLowerCase().startsWith('bg:')) {
+                  bgColor = part.slice(3).trim();
                 } else if (part.length > 0) {
                   colorName = part;
                 }
+              }
+              if (fontStyles.length > 0) {
+                fontStyle = fontStyles.join(' ');
               }
 
               spans.push({
@@ -139,6 +158,7 @@ export class MarkdownInlineHandler {
                 content: innerText,
                 fontStyle,
                 colorName,
+                ...(bgColor ? { bgColor } : {}),
                 children
               });
 

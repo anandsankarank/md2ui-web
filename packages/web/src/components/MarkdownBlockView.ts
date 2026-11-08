@@ -37,7 +37,9 @@ export class MarkdownBlockView {
 
     // 1. Check for consumer override in custom registry
     if (registry) {
-      const override = registry.getOverride(block.kind);
+      const override =
+        registry.getOverride(block.kind) ||
+        (block.kind === 'codeBlock' ? registry.getOverride('code') : undefined);
       if (override) {
         const rendered = override({
           block,
@@ -212,9 +214,14 @@ export class MarkdownBlockView {
 
         for (let idx = 0; idx < list.length; idx++) {
           const item = list[idx];
-          const localState = { ...state, [alias]: item };
-          if (item && typeof item === 'object') {
-            for (const [k, v] of Object.entries(item)) {
+          const isObj = item !== null && typeof item === 'object' && !Array.isArray(item);
+          const localState: Record<string, unknown> = {
+            ...state,
+            ...(isObj ? (item as Record<string, unknown>) : {}),
+            [alias]: item
+          };
+          if (isObj) {
+            for (const [k, v] of Object.entries(item as Record<string, unknown>)) {
               localState[`${alias}.${k}`] = v;
             }
           }
@@ -601,24 +608,10 @@ export class MarkdownBlockView {
 
         case 'interpolation': {
           const interpolatedText = TemplateInterpolator.evaluateExpression(span.content, state);
-          if (span.fontStyle || span.colorName) {
+          if (span.fontStyle || span.colorName || span.bgColor) {
             const spanEl = document.createElement('span');
             spanEl.className = 'mdui-custom-style';
-            if (span.fontStyle) {
-              spanEl.classList.add(`mdui-font-${span.fontStyle.toLowerCase()}`);
-              if (span.fontStyle.toLowerCase() === 'title') {
-                spanEl.style.fontSize = '1.5rem';
-                spanEl.style.fontWeight = '700';
-              } else if (span.fontStyle.toLowerCase() === 'headline') {
-                spanEl.style.fontSize = '1.125rem';
-                spanEl.style.fontWeight = '600';
-              } else if (span.fontStyle.toLowerCase() === 'bold') {
-                spanEl.style.fontWeight = '700';
-              }
-            }
-            if (span.colorName) {
-              spanEl.style.color = `var(--mdui-color-${span.colorName.toLowerCase()}, ${span.colorName})`;
-            }
+            this.applySpanStyle(spanEl, span);
             spanEl.textContent = interpolatedText;
             frag.appendChild(spanEl);
           } else {
@@ -630,21 +623,7 @@ export class MarkdownBlockView {
         case 'customStyle': {
           const spanEl = document.createElement('span');
           spanEl.className = 'mdui-custom-style';
-
-          if (span.fontStyle) {
-            spanEl.classList.add(`mdui-font-${span.fontStyle.toLowerCase()}`);
-            if (span.fontStyle.toLowerCase() === 'title') {
-              spanEl.style.fontSize = '1.5rem';
-              spanEl.style.fontWeight = '700';
-            } else if (span.fontStyle.toLowerCase() === 'headline') {
-              spanEl.style.fontSize = '1.125rem';
-              spanEl.style.fontWeight = '600';
-            }
-          }
-
-          if (span.colorName) {
-            spanEl.style.color = `var(--mdui-color-${span.colorName.toLowerCase()}, ${span.colorName})`;
-          }
+          this.applySpanStyle(spanEl, span);
 
           if (span.children && span.children.length > 0) {
             spanEl.appendChild(this.renderSpans(span.children, state, actionHandler));
@@ -685,5 +664,50 @@ export class MarkdownBlockView {
     }
 
     return frag;
+  }
+
+  private static applySpanStyle(spanEl: HTMLElement, span: InlineSpan): void {
+    if (span.fontStyle) {
+      const tokens = span.fontStyle.split(/\s+/).filter(Boolean);
+      for (const token of tokens) {
+        const lower = token.toLowerCase();
+        spanEl.classList.add(`mdui-font-${lower}`);
+        if (lower === 'title') {
+          spanEl.style.fontSize = '1.5rem';
+          spanEl.style.fontWeight = '700';
+        } else if (lower === 'headline') {
+          spanEl.style.fontSize = '1.125rem';
+          spanEl.style.fontWeight = '600';
+        } else if (lower === 'subheadline') {
+          spanEl.style.fontSize = '0.875rem';
+        } else if (lower === 'footnote') {
+          spanEl.style.fontSize = '0.8rem';
+        } else if (lower === 'caption') {
+          spanEl.style.fontSize = '0.75rem';
+        } else if (lower === 'bold') {
+          spanEl.style.fontWeight = '700';
+        } else if (lower === 'semibold') {
+          spanEl.style.fontWeight = '600';
+        } else if (lower === 'italic') {
+          spanEl.style.fontStyle = 'italic';
+        }
+      }
+    }
+
+    if (span.colorName) {
+      if (span.colorName.startsWith('#')) {
+        spanEl.style.color = span.colorName;
+      } else {
+        spanEl.style.color = `var(--mdui-color-${span.colorName.toLowerCase()}, ${span.colorName})`;
+      }
+    }
+
+    if (span.bgColor) {
+      if (span.bgColor.startsWith('#')) {
+        spanEl.style.backgroundColor = span.bgColor;
+      } else {
+        spanEl.style.backgroundColor = `var(--mdui-color-${span.bgColor.toLowerCase()}, ${span.bgColor})`;
+      }
+    }
   }
 }

@@ -23,6 +23,9 @@ export class ConditionalHandler implements MarkdownLineHandler {
         if (/^default:?$/i.test(trimmed)) return true;
         if (/^after:\s*/i.test(trimmed)) return true;
         if (/^announce:\s*/i.test(trimmed)) return true;
+        if (/^transition:\s*/i.test(trimmed)) return true;
+        if (trimmed === '---') return true;
+        if (/^\[(?:after:\s*)?[\d.]+\s*(?:s|ms)\s*->\s*[\w.]+\]$/i.test(trimmed)) return true;
       }
     }
     return false;
@@ -46,44 +49,77 @@ export class ConditionalHandler implements MarkdownLineHandler {
       return false;
     }
 
-    // 2. Opening ||| <condition>
+    // 2. Opening ||| <condition> (unless it is `||| case ...`, `||| default`, or `||| else` inside an open conditional)
     if (trimmed.startsWith('|||')) {
-      context.closeImplicitBlocks();
       const content = trimmed.slice(3).trim();
-      const isSwitch = content.startsWith('switch ') || content.startsWith('switch:');
-      const condition = isSwitch ? content.replace(/^switch:?\s*/, '').trim() : content;
+      const isBranchLine =
+        this.conditionalStack.length > 0 &&
+        (/^(?:case|default|else)\b/i.test(content));
 
-      this.conditionalStack.push({
-        condition,
-        isSwitch,
-        inElse: false
-      });
+      if (!isBranchLine) {
+        context.closeImplicitBlocks();
+        const isSwitch = content.startsWith('switch ') || content.startsWith('switch:');
+        const condition = isSwitch ? content.replace(/^switch:?\s*/, '').trim() : content;
 
-      context.emitTag({
-        name: 'conditional',
-        isStart: true,
-        attributes: { condition, isSwitch, switchVariable: isSwitch ? condition : undefined }
-      });
-      return true;
+        this.conditionalStack.push({
+          condition,
+          isSwitch,
+          inElse: false
+        });
+
+        context.emitTag({
+          name: 'conditional',
+          isStart: true,
+          attributes: { condition, isSwitch, switchVariable: isSwitch ? condition : undefined }
+        });
+        return true;
+      }
     }
 
     // 3. Conditional branches inside an open frame
     if (this.conditionalStack.length > 0) {
       const top = this.conditionalStack[this.conditionalStack.length - 1];
+      const branchTrimmed = trimmed.startsWith('|||') ? trimmed.slice(3).trim() : trimmed;
 
-      // Switch: case <value>: or case <value> [attributes]:
-      if (top.isSwitch && /^case\b/i.test(trimmed)) {
+      // Switch: ignore/consume `---` separator lines after case frontmatter
+      if (top.isSwitch && branchTrimmed === '---') {
+        return true;
+      }
+
+      // Switch: ignore/consume `transition:` frontmatter line
+      if (top.isSwitch && /^transition:\s*/i.test(branchTrimmed)) {
+        return true;
+      }
+
+      // Switch: standalone bracket shorthand `[2s -> ready]` or `[after: 2s -> ready]`
+      if (top.isSwitch) {
+        const bracketAfterMatch = branchTrimmed.match(/^\[(?:after:\s*)?([\d.]+\s*(?:s|ms)\s*->\s*[\w.]+)\]$/i);
+        if (bracketAfterMatch) {
+          context.emitTag({
+            name: 'conditional',
+            isStart: true,
+            attributes: {
+              isBranchAttr: true,
+              after: bracketAfterMatch[1].trim()
+            }
+          });
+          return true;
+        }
+      }
+
+      // Switch: case <value>: or case: <value> or case <value> [attributes]:
+      if (top.isSwitch && /^case\b/i.test(branchTrimmed)) {
         context.closeImplicitBlocks();
-        const caseMatch = trimmed.match(/^case\s+([^:\[]+)(?:\[(.*?)\])?(?::)?$/i);
-        let caseVal = caseMatch ? caseMatch[1].trim().replace(/^['"]|['"]$/g, '') : trimmed.slice(4).trim().replace(/:$/, '');
+        const caseMatch = branchTrimmed.match(/^case:?\s+([^:\[]+)(?:\[(.*?)\])?(?::)?$/i);
+        let caseVal = caseMatch ? caseMatch[1].trim().replace(/^['"]|['"]$/g, '') : branchTrimmed.replace(/^case:?\s*/i, '').trim().replace(/:$/, '');
         let afterAttr: string | undefined;
         let announceAttr: string | undefined;
 
         if (caseMatch && caseMatch[2]) {
           const attrStr = caseMatch[2];
-          const afterM = attrStr.match(/after:\s*([^\],]+)/);
+          const afterM = attrStr.match(/after:\s*([^\],]+)/i) || attrStr.match(/([\d.]+\s*(?:s|ms)\s*->\s*[\w.]+)/i);
           if (afterM) afterAttr = afterM[1].trim();
-          const annM = attrStr.match(/announce:\s*["']?([^"'\],]+)["']?/);
+          const annM = attrStr.match(/announce:\s*["']?([^"'\],]+)["']?/i);
           if (annM) announceAttr = annM[1].trim();
         }
 
@@ -102,8 +138,8 @@ export class ConditionalHandler implements MarkdownLineHandler {
       }
 
       // Switch: after: <delay> -> <nextState>
-      if (top.isSwitch && /^after:\s*/i.test(trimmed)) {
-        const afterVal = trimmed.replace(/^after:\s*/i, '').trim();
+      if (top.isSwitch && /^after:\s*/i.test(branchTrimmed)) {
+        const afterVal = branchTrimmed.replace(/^after:\s*/i, '').trim();
         context.emitTag({
           name: 'conditional',
           isStart: true,
@@ -116,8 +152,8 @@ export class ConditionalHandler implements MarkdownLineHandler {
       }
 
       // Switch: announce: "..."
-      if (top.isSwitch && /^announce:\s*/i.test(trimmed)) {
-        const rawAnnounce = trimmed.replace(/^announce:\s*/i, '').trim();
+      if (top.isSwitch && /^announce:\s*/i.test(branchTrimmed)) {
+        const rawAnnounce = branchTrimmed.replace(/^announce:\s*/i, '').trim();
         const announceVal = rawAnnounce.replace(/^['"]|['"]$/g, '');
         context.emitTag({
           name: 'conditional',
@@ -131,7 +167,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
       }
 
       // Switch: default:
-      if (top.isSwitch && /^default:?$/i.test(trimmed)) {
+      if (top.isSwitch && /^default:?$/i.test(branchTrimmed)) {
         context.closeImplicitBlocks();
         context.emitTag({
           name: 'conditional',
@@ -145,7 +181,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
       }
 
       // If/Else: else:
-      if (!top.isSwitch && (trimmed === 'else:' || trimmed === 'else')) {
+      if (!top.isSwitch && (branchTrimmed === 'else:' || branchTrimmed === 'else')) {
         if (!top.inElse) {
           context.closeImplicitBlocks();
           top.inElse = true;

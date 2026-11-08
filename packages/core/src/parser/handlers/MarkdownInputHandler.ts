@@ -85,11 +85,19 @@ export class MarkdownInputHandler implements MarkdownLineHandler {
         const value = trimmed.slice(colonIdx + 1).trim();
 
         if (key === 'label') this.activeInput.label = value.replace(/^['"]|['"]$/g, '');
-        else if (key === 'widget' || key === 'typeOf') this.activeInput.typeOf = MarkdownInputParser.inferTypeOf(value);
+        else if (key === 'widget' || key === 'typeOf') {
+          const lowerVal = value.toLowerCase().trim();
+          if (lowerVal === 'email') this.activeInput.typeOf = 'email';
+          else if (lowerVal === 'phone' || lowerVal === 'tel') this.activeInput.typeOf = 'phone';
+          else this.activeInput.typeOf = MarkdownInputParser.inferTypeOf(value);
+        }
         else if (key === 'type') {
           if (!this.activeInput.attributes) this.activeInput.attributes = {};
           this.activeInput.attributes.type = value;
-          this.activeInput.typeOf = MarkdownInputParser.inferTypeOf(value);
+          const lowerVal = value.toLowerCase().trim();
+          if (lowerVal === 'email') this.activeInput.typeOf = 'email';
+          else if (lowerVal === 'phone' || lowerVal === 'tel') this.activeInput.typeOf = 'phone';
+          else this.activeInput.typeOf = MarkdownInputParser.inferTypeOf(value);
         }
         else if (key === 'placeholder') this.activeInput.placeholder = value.replace(/^['"]|['"]$/g, '');
         else if (key === 'default' || key === 'defaultValue') this.activeInput.defaultValue = value;

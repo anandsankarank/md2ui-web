@@ -81,11 +81,38 @@ export class MarkdownChartView {
         cells: (r.children || []).map(getCellText)
       }));
 
-      const hasExplicitSeries = Boolean(seriesKey) || (rows.length > 0 && rows[0].cells.length >= 3 && !headers.some(h => /series/i.test(h)));
+      const uniqueRowLabels = new Set(rows.map(r => (r.cells[0] || '').trim())).size;
+      const isLongFormatThreeCol =
+        rows.length > 0 &&
+        rows[0].cells.length === 3 &&
+        (Boolean(seriesKey) ||
+          /^series$/i.test((headers[1] || '').trim()) ||
+          isNaN(parseFloat((rows[0].cells[1] || '').replace(/[^0-9.-]/g, ''))) ||
+          uniqueRowLabels < rows.length);
+
+      const isWideMultiSeries =
+        rows.length > 0 &&
+        rows[0].cells.length >= 3 &&
+        !isLongFormatThreeCol;
+
+      const hasExplicitSeries = Boolean(seriesKey) || isLongFormatThreeCol || isWideMultiSeries;
       const data: ChartDataPoint[] = [];
 
       for (const row of rows) {
-        if (hasExplicitSeries && row.cells.length >= 3) {
+        if (isWideMultiSeries && row.cells.length >= 3) {
+          const label = row.cells[0].trim();
+          for (let colIdx = 1; colIdx < row.cells.length; colIdx++) {
+            const seriesName = (headers[colIdx] || `Series ${colIdx}`).trim();
+            const rawVal = row.cells[colIdx].trim();
+            const num = parseFloat(rawVal.replace(/[^0-9.-]/g, '')) || 0;
+            data.push({
+              label,
+              series: seriesName,
+              value: num,
+              formattedValue: rawVal
+            });
+          }
+        } else if (hasExplicitSeries && row.cells.length >= 3) {
           const label = row.cells[0].trim();
           const series = row.cells[1].trim();
           const rawVal = row.cells[2].trim();
@@ -159,7 +186,7 @@ export class MarkdownChartView {
       };
 
       const normalizedStyle = style.replace(/-/g, '');
-      if (normalizedStyle === 'barchart') {
+      if (normalizedStyle === 'barchart' || normalizedStyle === 'chart') {
         if (hasExplicitSeries && data.some(d => d.series)) {
           chartWrapper.appendChild(this.renderMultiBarChart(data, currentSelected, isSameColor, handleItemSelect));
         } else {
@@ -178,7 +205,7 @@ export class MarkdownChartView {
       } else if (normalizedStyle === 'pointchart' || normalizedStyle === 'scatterchart') {
         chartWrapper.appendChild(this.renderPointChart(data, currentSelected, handleItemSelect));
       } else if (normalizedStyle === 'piechart' || normalizedStyle === 'donutchart') {
-        chartWrapper.appendChild(this.renderPieChart(data, currentSelected, handleItemSelect));
+        chartWrapper.appendChild(this.renderPieChart(data, currentSelected, handleItemSelect, normalizedStyle === 'donutchart'));
       } else if (normalizedStyle === 'progresschart') {
         chartWrapper.appendChild(this.renderProgressChart(data, currentSelected, handleItemSelect));
       }
@@ -786,10 +813,11 @@ export class MarkdownChartView {
   private static renderPieChart(
     data: ChartDataPoint[],
     selected: string,
-    onSelect: (label: string) => void
+    onSelect: (label: string) => void,
+    isDonut: boolean = false
   ): HTMLElement {
     const wrap = document.createElement('div');
-    wrap.className = 'mdui-chart-pie-container';
+    wrap.className = `mdui-chart-pie-container ${isDonut ? 'mdui-chart-donut' : 'mdui-chart-pie'}`;
 
     const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
     const total = data.reduce((acc, d) => acc + d.value, 0) || 1;
@@ -811,12 +839,12 @@ export class MarkdownChartView {
     const size = 180;
     const center = size / 2;
     const radius = 70;
-    const innerRadius = 45;
+    const innerRadius = isDonut ? 45 : 0;
 
     const hasSelection = Boolean(selected);
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
-    svg.setAttribute('class', `mdui-chart-donut-svg ${hasSelection ? 'mdui-chart-has-selection' : ''}`);
+    svg.setAttribute('class', `mdui-chart-donut-svg ${isDonut ? '' : 'mdui-chart-pie-svg'} ${hasSelection ? 'mdui-chart-has-selection' : ''}`.trim());
 
     const slicePaths: SVGElement[] = [];
 
@@ -826,18 +854,22 @@ export class MarkdownChartView {
       const x2 = center + radius * Math.cos(s.endAngle);
       const y2 = center + radius * Math.sin(s.endAngle);
 
-      const ix1 = center + innerRadius * Math.cos(s.endAngle);
-      const iy1 = center + innerRadius * Math.sin(s.endAngle);
-      const ix2 = center + innerRadius * Math.cos(s.startAngle);
-      const iy2 = center + innerRadius * Math.sin(s.startAngle);
-
       const largeArc = s.endAngle - s.startAngle > Math.PI ? 1 : 0;
-      const pathD = `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix2} ${iy2} Z`;
+      let pathD: string;
+      if (isDonut && innerRadius > 0) {
+        const ix1 = center + innerRadius * Math.cos(s.endAngle);
+        const iy1 = center + innerRadius * Math.sin(s.endAngle);
+        const ix2 = center + innerRadius * Math.cos(s.startAngle);
+        const iy2 = center + innerRadius * Math.sin(s.startAngle);
+        pathD = `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${innerRadius} ${innerRadius} 0 ${largeArc} 0 ${ix2} ${iy2} Z`;
+      } else {
+        pathD = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+      }
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', pathD);
       path.setAttribute('fill', s.color);
-      path.setAttribute('class', `mdui-donut-slice ${selected === s.label ? 'active' : ''}`);
+      path.setAttribute('class', `mdui-donut-slice ${isDonut ? '' : 'mdui-pie-slice'} ${selected === s.label ? 'active' : ''}`.trim());
       path.style.cursor = 'pointer';
       path.style.transition = 'transform 0.2s, opacity 0.2s';
       slicePaths.push(path);
@@ -845,7 +877,7 @@ export class MarkdownChartView {
       svg.appendChild(path);
     });
 
-    // Center Donut Readout
+    // Center Donut Readout (only rendered inside hollow center for donutchart)
     const centerGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     centerGroup.setAttribute('class', 'mdui-donut-center');
 
@@ -861,9 +893,11 @@ export class MarkdownChartView {
     centerVal.setAttribute('text-anchor', 'middle');
     centerVal.setAttribute('class', 'mdui-donut-center-val');
 
-    centerGroup.appendChild(centerLabel);
-    centerGroup.appendChild(centerVal);
-    svg.appendChild(centerGroup);
+    if (isDonut) {
+      centerGroup.appendChild(centerLabel);
+      centerGroup.appendChild(centerVal);
+      svg.appendChild(centerGroup);
+    }
 
     const updateCenter = (label: string, val: string) => {
       centerLabel.textContent = label;
