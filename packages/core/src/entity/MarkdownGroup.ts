@@ -228,19 +228,35 @@ export class MarkdownGroupHelper {
       id = nextDeterministicId('group');
     }
 
+    const cleanCondition = (raw: string, stripClosingParen: boolean): string => {
+      let c = raw.trim();
+      if (stripClosingParen && c.endsWith(')')) {
+        c = c.slice(0, -1).trim();
+      }
+      if ((c.startsWith('"') && c.endsWith('"')) || (c.startsWith("'") && c.endsWith("'"))) {
+        const inner = c.slice(1, -1);
+        if (!inner.includes(c[0])) {
+          c = inner.trim();
+        }
+      }
+      return c;
+    };
+
     // Parse inline attributes like if="..." or (if: @showExtra) or style=... or selection: @channel
     for (let ti = startIdx; ti < tokens.length; ti++) {
       let token = tokens[ti];
+      let hadLeadingParen = false;
       if ((token.startsWith('{') && token.endsWith('}')) || (token.startsWith('(') && token.endsWith(')'))) {
         token = token.slice(1, -1);
       } else if (token.startsWith('(')) {
         token = token.slice(1);
+        hadLeadingParen = true;
       }
       if (token === 'if:' || token === 'if=') {
         if (ti + 1 < tokens.length) {
           const firstCondToken = tokens[++ti];
           if (firstCondToken.startsWith('"') || firstCondToken.startsWith("'")) {
-            condition = firstCondToken.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
+            condition = cleanCondition(firstCondToken, hadLeadingParen);
           } else {
             const condParts = [firstCondToken];
             while (
@@ -251,13 +267,13 @@ export class MarkdownGroupHelper {
             ) {
               condParts.push(tokens[++ti]);
             }
-            condition = condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
+            condition = cleanCondition(condParts.join(' '), hadLeadingParen);
           }
         }
       } else if (token.startsWith('if:') || token.startsWith('if=')) {
         const firstCond = token.slice(3);
         if (firstCond.startsWith('"') || firstCond.startsWith("'")) {
-          condition = firstCond.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
+          condition = cleanCondition(firstCond, hadLeadingParen);
         } else {
           const condParts = [firstCond];
           while (
@@ -268,13 +284,13 @@ export class MarkdownGroupHelper {
           ) {
             condParts.push(tokens[++ti]);
           }
-          condition = condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim();
+          condition = cleanCondition(condParts.join(' '), hadLeadingParen);
         }
       } else if (token === 'unless:' || token === 'unless=') {
         if (ti + 1 < tokens.length) {
           const firstCondToken = tokens[++ti];
           if (firstCondToken.startsWith('"') || firstCondToken.startsWith("'")) {
-            condition = `!(${firstCondToken.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
+            condition = `!(${cleanCondition(firstCondToken, hadLeadingParen)})`;
           } else {
             const condParts = [firstCondToken];
             while (
@@ -285,13 +301,13 @@ export class MarkdownGroupHelper {
             ) {
               condParts.push(tokens[++ti]);
             }
-            condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
+            condition = `!(${cleanCondition(condParts.join(' '), hadLeadingParen)})`;
           }
         }
       } else if (token.startsWith('unless:') || token.startsWith('unless=')) {
         const firstCond = token.slice(7);
         if (firstCond.startsWith('"') || firstCond.startsWith("'")) {
-          condition = `!(${firstCond.replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
+          condition = `!(${cleanCondition(firstCond, hadLeadingParen)})`;
         } else {
           const condParts = [firstCond];
           while (
@@ -302,7 +318,7 @@ export class MarkdownGroupHelper {
           ) {
             condParts.push(tokens[++ti]);
           }
-          condition = `!(${condParts.join(' ').replace(/^['"]|['"]$/g, '').replace(/\)$/, '').trim()})`;
+          condition = `!(${cleanCondition(condParts.join(' '), hadLeadingParen)})`;
         }
       } else if (token.endsWith(':') && ti + 1 < tokens.length) {
         const k = token.slice(0, -1);
