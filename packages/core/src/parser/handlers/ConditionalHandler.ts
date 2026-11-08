@@ -51,13 +51,37 @@ export class ConditionalHandler implements MarkdownLineHandler {
 
     // 2. Opening ||| <condition> (unless it is `||| case ...`, `||| default`, or `||| else` inside an open conditional)
     if (trimmed.startsWith('|||')) {
-      const content = trimmed.slice(3).trim();
+      let content = trimmed.slice(3).trim();
       const isBranchLine =
         this.conditionalStack.length > 0 &&
-        (/^(?:case|default|else)\b/i.test(content));
+        (/^(?:case|default|else:?)\s*$/i.test(content));
 
       if (!isBranchLine) {
         context.closeImplicitBlocks();
+        if (/^(?:else\s+if|elif)\s+/i.test(content)) {
+          content = content.replace(/^(?:else\s+if|elif)\s+/i, '').trim();
+          if (this.conditionalStack.length > 0 && !this.conditionalStack[this.conditionalStack.length - 1].isSwitch) {
+            const prev = this.conditionalStack.pop()!;
+            context.emitTag({
+              name: 'conditional',
+              isStart: false,
+              attributes: { condition: prev.condition, isSwitch: false }
+            });
+          }
+        } else if (
+          this.conditionalStack.length > 0 &&
+          !this.conditionalStack[this.conditionalStack.length - 1].isSwitch &&
+          !this.conditionalStack[this.conditionalStack.length - 1].inElse &&
+          this.isSameVariableEqualityChain(this.conditionalStack[this.conditionalStack.length - 1].condition, content)
+        ) {
+          const prev = this.conditionalStack.pop()!;
+          context.emitTag({
+            name: 'conditional',
+            isStart: false,
+            attributes: { condition: prev.condition, isSwitch: false }
+          });
+        }
+
         const isSwitch = content.startsWith('switch ') || content.startsWith('switch:');
         const condition = isSwitch ? content.replace(/^switch:?\s*/, '').trim() : content;
 
@@ -206,6 +230,22 @@ export class ConditionalHandler implements MarkdownLineHandler {
 
   reset(): void {
     this.conditionalStack = [];
+  }
+
+  private isSameVariableEqualityChain(prevExpr: string, nextExpr: string): boolean {
+    if (prevExpr.includes('{{') || nextExpr.includes('{{')) return false;
+    const v1 = this.extractEqualityVariable(prevExpr);
+    const v2 = this.extractEqualityVariable(nextExpr);
+    return !!v1 && v1 === v2;
+  }
+
+  private extractEqualityVariable(expr: string): string | null {
+    const eqIdx = expr.indexOf('==');
+    if (eqIdx < 0) return null;
+    let lhs = expr.slice(0, eqIdx).trim();
+    if (lhs.startsWith('@')) lhs = lhs.slice(1).trim();
+    if (!lhs || !/^[\w.]+$/.test(lhs)) return null;
+    return lhs;
   }
 }
 
