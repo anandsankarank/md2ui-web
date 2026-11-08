@@ -221,7 +221,17 @@ export class MarkdownView extends HTMLElement {
       try {
         this.theme = JSON.parse(newVal);
       } catch {
-        // Theme name
+        // Theme name string (e.g. "dark" or "light")
+        if (newVal === 'dark' || newVal === 'light') {
+          this.setAttribute('data-mdui-theme', newVal);
+          if (newVal === 'dark') {
+            this.classList.add('mdui-theme-dark');
+            this.classList.remove('mdui-theme-light');
+          } else {
+            this.classList.remove('mdui-theme-dark');
+            this.classList.add('mdui-theme-light');
+          }
+        }
       }
     } else if (name === 'markdown-padding' || name === 'padding') {
       if (newVal === null || newVal === 'false') {

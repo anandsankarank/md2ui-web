@@ -765,33 +765,236 @@ body.theme-dark .mdui-card-neutral > .mdui-action-btn-primary:hover {
 }
 
 .mdui-card-positive {
-  background-color: var(--mdui-color-success-bg);
-  border-color: var(--mdui-color-success-border);
+  background-color: var(--mdui-color-success-bg, #ecfdf5);
+  border: 1px solid var(--mdui-color-success-border, #a7f3d0);
   color: var(--mdui-color-success-text, #065f46);
+}
+
+.mdui-card-positive h1,
+.mdui-card-positive h2,
+.mdui-card-positive h3,
+.mdui-card-positive h4,
+.mdui-card-positive h5,
+.mdui-card-positive h6,
+.mdui-card-positive .mdui-heading {
+  color: #064e3b;
+}
+
+.mdui-card-positive p,
+.mdui-card-positive li,
+.mdui-card-positive span,
+.mdui-card-positive strong,
+.mdui-card-positive em,
+.mdui-card-positive .mdui-paragraph,
+.mdui-card-positive .mdui-list-item {
+  color: #065f46;
+}
+
+.mdui-card-positive code {
+  background: rgba(6, 95, 70, 0.1);
+  color: #064e3b;
+  border: 1px solid rgba(6, 95, 70, 0.25);
 }
 
 .mdui-card-negative {
   background-color: var(--mdui-color-danger-bg, #fef2f2);
-  border-color: var(--mdui-color-danger-border, #fecaca);
+  border: 1px solid var(--mdui-color-danger-border, #fecaca);
   color: var(--mdui-color-danger-text, #991b1b);
 }
 
+.mdui-card-negative h1,
+.mdui-card-negative h2,
+.mdui-card-negative h3,
+.mdui-card-negative h4,
+.mdui-card-negative h5,
+.mdui-card-negative h6,
+.mdui-card-negative .mdui-heading {
+  color: #7f1d1d;
+}
+
+.mdui-card-negative p,
+.mdui-card-negative li,
+.mdui-card-negative span,
+.mdui-card-negative strong,
+.mdui-card-negative em,
+.mdui-card-negative .mdui-paragraph,
+.mdui-card-negative .mdui-list-item {
+  color: #991b1b;
+}
+
+.mdui-card-negative code {
+  background: rgba(153, 27, 27, 0.1);
+  color: #7f1d1d;
+  border: 1px solid rgba(153, 27, 27, 0.25);
+}
+
+/* Dark mode contrast guarantees for positive, negative, and neutral cards */
 body.theme-dark .mdui-card-positive,
 .theme-dark .mdui-card-positive,
 [data-mdui-theme="dark"] .mdui-card-positive,
-.mdui-theme-dark .mdui-card-positive {
-  background-color: rgba(16, 185, 129, 0.15);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #6ee7b7;
+.mdui-theme-dark .mdui-card-positive,
+.dark .mdui-card-positive,
+[data-theme="dark"] .mdui-card-positive,
+[data-color-mode="dark"] .mdui-card-positive,
+[color-scheme="dark"] .mdui-card-positive {
+  background-color: rgba(16, 185, 129, 0.12) !important;
+  border: 1px solid rgba(16, 185, 129, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+
+body.theme-dark .mdui-card-positive h1,
+body.theme-dark .mdui-card-positive h2,
+body.theme-dark .mdui-card-positive h3,
+body.theme-dark .mdui-card-positive h4,
+body.theme-dark .mdui-card-positive h5,
+body.theme-dark .mdui-card-positive h6,
+body.theme-dark .mdui-card-positive .mdui-heading,
+.dark .mdui-card-positive h1,
+.dark .mdui-card-positive h2,
+.dark .mdui-card-positive h3,
+.dark .mdui-card-positive h4,
+.dark .mdui-card-positive h5,
+.dark .mdui-card-positive h6,
+.dark .mdui-card-positive .mdui-heading,
+[data-theme="dark"] .mdui-card-positive h1,
+[data-theme="dark"] .mdui-card-positive h2,
+[data-theme="dark"] .mdui-card-positive h3,
+[data-theme="dark"] .mdui-card-positive h4,
+[data-theme="dark"] .mdui-card-positive h5,
+[data-theme="dark"] .mdui-card-positive h6,
+[data-theme="dark"] .mdui-card-positive .mdui-heading,
+[data-mdui-theme="dark"] .mdui-card-positive h1,
+[data-mdui-theme="dark"] .mdui-card-positive h2,
+[data-mdui-theme="dark"] .mdui-card-positive h3,
+[data-mdui-theme="dark"] .mdui-card-positive h4,
+[data-mdui-theme="dark"] .mdui-card-positive h5,
+[data-mdui-theme="dark"] .mdui-card-positive h6,
+[data-mdui-theme="dark"] .mdui-card-positive .mdui-heading {
+  color: #34d399 !important;
+}
+
+body.theme-dark .mdui-card-positive p,
+body.theme-dark .mdui-card-positive li,
+body.theme-dark .mdui-card-positive span,
+body.theme-dark .mdui-card-positive strong,
+body.theme-dark .mdui-card-positive em,
+body.theme-dark .mdui-card-positive .mdui-paragraph,
+body.theme-dark .mdui-card-positive .mdui-list-item,
+.dark .mdui-card-positive p,
+.dark .mdui-card-positive li,
+.dark .mdui-card-positive span,
+.dark .mdui-card-positive strong,
+.dark .mdui-card-positive em,
+.dark .mdui-card-positive .mdui-paragraph,
+.dark .mdui-card-positive .mdui-list-item,
+[data-theme="dark"] .mdui-card-positive p,
+[data-theme="dark"] .mdui-card-positive li,
+[data-theme="dark"] .mdui-card-positive span,
+[data-theme="dark"] .mdui-card-positive strong,
+[data-theme="dark"] .mdui-card-positive em,
+[data-theme="dark"] .mdui-card-positive .mdui-paragraph,
+[data-theme="dark"] .mdui-card-positive .mdui-list-item,
+[data-mdui-theme="dark"] .mdui-card-positive p,
+[data-mdui-theme="dark"] .mdui-card-positive li,
+[data-mdui-theme="dark"] .mdui-card-positive span,
+[data-mdui-theme="dark"] .mdui-card-positive strong,
+[data-mdui-theme="dark"] .mdui-card-positive em,
+[data-mdui-theme="dark"] .mdui-card-positive .mdui-paragraph,
+[data-mdui-theme="dark"] .mdui-card-positive .mdui-list-item {
+  color: #ecfdf5 !important;
+}
+
+body.theme-dark .mdui-card-positive code,
+.dark .mdui-card-positive code,
+[data-theme="dark"] .mdui-card-positive code,
+[data-mdui-theme="dark"] .mdui-card-positive code {
+  background: rgba(15, 23, 42, 0.85) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
 }
 
 body.theme-dark .mdui-card-negative,
 .theme-dark .mdui-card-negative,
 [data-mdui-theme="dark"] .mdui-card-negative,
-.mdui-theme-dark .mdui-card-negative {
-  background-color: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
+.mdui-theme-dark .mdui-card-negative,
+.dark .mdui-card-negative,
+[data-theme="dark"] .mdui-card-negative,
+[data-color-mode="dark"] .mdui-card-negative,
+[color-scheme="dark"] .mdui-card-negative {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+  color: #fca5a5 !important;
+}
+
+body.theme-dark .mdui-card-negative h1,
+body.theme-dark .mdui-card-negative h2,
+body.theme-dark .mdui-card-negative h3,
+body.theme-dark .mdui-card-negative h4,
+body.theme-dark .mdui-card-negative h5,
+body.theme-dark .mdui-card-negative h6,
+body.theme-dark .mdui-card-negative .mdui-heading,
+.dark .mdui-card-negative h1,
+.dark .mdui-card-negative h2,
+.dark .mdui-card-negative h3,
+.dark .mdui-card-negative h4,
+.dark .mdui-card-negative h5,
+.dark .mdui-card-negative h6,
+.dark .mdui-card-negative .mdui-heading,
+[data-theme="dark"] .mdui-card-negative h1,
+[data-theme="dark"] .mdui-card-negative h2,
+[data-theme="dark"] .mdui-card-negative h3,
+[data-theme="dark"] .mdui-card-negative h4,
+[data-theme="dark"] .mdui-card-negative h5,
+[data-theme="dark"] .mdui-card-negative h6,
+[data-theme="dark"] .mdui-card-negative .mdui-heading,
+[data-mdui-theme="dark"] .mdui-card-negative h1,
+[data-mdui-theme="dark"] .mdui-card-negative h2,
+[data-mdui-theme="dark"] .mdui-card-negative h3,
+[data-mdui-theme="dark"] .mdui-card-negative h4,
+[data-mdui-theme="dark"] .mdui-card-negative h5,
+[data-mdui-theme="dark"] .mdui-card-negative h6,
+[data-mdui-theme="dark"] .mdui-card-negative .mdui-heading {
+  color: #f87171 !important;
+}
+
+body.theme-dark .mdui-card-negative p,
+body.theme-dark .mdui-card-negative li,
+body.theme-dark .mdui-card-negative span,
+body.theme-dark .mdui-card-negative strong,
+body.theme-dark .mdui-card-negative em,
+body.theme-dark .mdui-card-negative .mdui-paragraph,
+body.theme-dark .mdui-card-negative .mdui-list-item,
+.dark .mdui-card-negative p,
+.dark .mdui-card-negative li,
+.dark .mdui-card-negative span,
+.dark .mdui-card-negative strong,
+.dark .mdui-card-negative em,
+.dark .mdui-card-negative .mdui-paragraph,
+.dark .mdui-card-negative .mdui-list-item,
+[data-theme="dark"] .mdui-card-negative p,
+[data-theme="dark"] .mdui-card-negative li,
+[data-theme="dark"] .mdui-card-negative span,
+[data-theme="dark"] .mdui-card-negative strong,
+[data-theme="dark"] .mdui-card-negative em,
+[data-theme="dark"] .mdui-card-negative .mdui-paragraph,
+[data-theme="dark"] .mdui-card-negative .mdui-list-item,
+[data-mdui-theme="dark"] .mdui-card-negative p,
+[data-mdui-theme="dark"] .mdui-card-negative li,
+[data-mdui-theme="dark"] .mdui-card-negative span,
+[data-mdui-theme="dark"] .mdui-card-negative strong,
+[data-mdui-theme="dark"] .mdui-card-negative em,
+[data-mdui-theme="dark"] .mdui-card-negative .mdui-paragraph,
+[data-mdui-theme="dark"] .mdui-card-negative .mdui-list-item {
+  color: #fef2f2 !important;
+}
+
+body.theme-dark .mdui-card-negative code,
+.dark .mdui-card-negative code,
+[data-theme="dark"] .mdui-card-negative code,
+[data-mdui-theme="dark"] .mdui-card-negative code {
+  background: rgba(15, 23, 42, 0.85) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(239, 68, 68, 0.4) !important;
 }
 
 .mdui-card-neutral {
