@@ -43,6 +43,7 @@ export class MarkdownView extends HTMLElement {
   private parser = new MarkdownSAXParser();
   private cachedBlocks: ParsedBlock[] = [];
   private isRendering = false;
+  private resetScroll = false;
   public activeTimers: Array<ReturnType<typeof setInterval>> = [];
 
   constructor() {
@@ -514,8 +515,23 @@ export class MarkdownView extends HTMLElement {
       this.appendChild(activeOverlay);
     }
 
-    // 5. Restore scroll positions immediately and on next frame
-    this.restoreScrollState(scrollStates);
+    // 5. Restore scroll positions immediately and on next frame (unless navigation step changed)
+    if (this.resetScroll) {
+      this.resetScroll = false;
+      if (typeof window !== 'undefined') {
+        window.scrollTo(0, 0);
+      }
+      this.scrollTop = 0;
+      let currParent: HTMLElement | null = this.parentElement;
+      while (currParent) {
+        if (currParent.scrollTop > 0) {
+          currParent.scrollTop = 0;
+        }
+        currParent = currParent.parentElement;
+      }
+    } else {
+      this.restoreScrollState(scrollStates);
+    }
 
     // 6. Restore focus and selection if element was active
     if (activeId) {
@@ -593,6 +609,17 @@ export class MarkdownView extends HTMLElement {
         err.textContent = '';
         err.style.display = 'none';
       }
+    }
+
+    const isNavigationKey =
+      key === 'step' ||
+      key === 'tab' ||
+      key === 'page' ||
+      key === 'view' ||
+      key === 'activeTab' ||
+      key.endsWith('Step');
+    if (isNavigationKey) {
+      this.resetScroll = true;
     }
 
     this.updateLiveBindings();
