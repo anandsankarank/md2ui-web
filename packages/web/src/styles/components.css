@@ -1452,8 +1452,9 @@ input[type="checkbox"]:checked + .mdui-toggle-switch::after {
 }
 
 .mdui-segmented-btn[data-selected="true"] {
-  background-color: var(--mdui-color-surface);
-  box-shadow: var(--mdui-shadow-sm);
+  background-color: var(--mdui-color-primary, #3b82f6) !important;
+  color: var(--mdui-color-primary-text, #ffffff) !important;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
   font-weight: 600;
 }
 
