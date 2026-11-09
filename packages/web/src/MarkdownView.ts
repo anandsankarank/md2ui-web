@@ -657,11 +657,6 @@ export class MarkdownView extends HTMLElement {
         let scopedFields: string[] | undefined;
         if (action.attributes?.variables) {
           scopedFields = action.attributes.variables.split(',').map(s => s.trim());
-        } else if (tr.payload) {
-          const match = tr.payload.match(/\(([^)]+)\)/);
-          if (match) {
-            scopedFields = match[1].split(',').map(s => s.trim());
-          }
         }
 
         const validationRes = this.validateForm(scopedFields);

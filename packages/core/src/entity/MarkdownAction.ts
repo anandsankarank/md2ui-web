@@ -83,8 +83,13 @@ export class MarkdownActionHelper {
       return { type: 'openExample' as any, payload: trimmed.slice(12).trim() };
     }
 
-    if (trimmed.startsWith('submit:') || trimmed === 'submit') {
-      return { type: 'submit', payload: trimmed.replace(/^submit:?/, '').trim() };
+    if (trimmed.startsWith('submit:') || trimmed.startsWith('submit(') || trimmed === 'submit') {
+      let payload = trimmed.replace(/^submit:?/, '').trim();
+      const parenMatch = payload.match(/^\(([^)]*)\)$/);
+      if (parenMatch) {
+        payload = parenMatch[1].trim();
+      }
+      return { type: 'submit', payload };
     }
 
     if (trimmed.startsWith('open-panel:') || trimmed.startsWith('panel:')) {
