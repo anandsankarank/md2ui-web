@@ -1418,36 +1418,51 @@ input[type="checkbox"]:checked + .mdui-toggle-switch::after {
 .mdui-segmented {
   display: flex;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   background-color: var(--mdui-color-surface-subtle);
   padding: 4px;
   border-radius: var(--mdui-radius-input);
   border: 1px solid var(--mdui-color-border);
   gap: 4px;
+  overflow: hidden;
 }
 
 .mdui-segmented-btn {
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 6px 14px;
+  padding: 6px 10px;
   border-radius: calc(var(--mdui-radius-input) - 2px);
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 500;
   color: var(--mdui-color-text);
   cursor: pointer;
   transition: all 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mdui-segmented-btn[data-selected="true"] {
   background-color: var(--mdui-color-surface);
   box-shadow: var(--mdui-shadow-sm);
   font-weight: 600;
+}
+
+input[type="range"].mdui-input-control {
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  height: auto;
 }
 
 /* Shimmer Loading Skeleton & Redaction System */
