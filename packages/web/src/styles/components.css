@@ -1436,7 +1436,7 @@ input[type="checkbox"]:checked + .mdui-toggle-switch::after {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 6px 10px;
+  padding: 6px 6px;
   border-radius: calc(var(--mdui-radius-input) - 2px);
   border: none;
   background: transparent;
