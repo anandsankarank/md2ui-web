@@ -291,6 +291,7 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
   display: flex;
   flex-wrap: wrap;
   gap: var(--mdui-spacing, 16px);
+  align-items: stretch;
   width: 100%;
   box-sizing: border-box;
 }
@@ -299,6 +300,11 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
 .mdui-auto > * {
   flex: 1 1 260px;
   box-sizing: border-box;
+  height: 100%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
 }
 
 /* Items marked wide take full row (70% rule) */
@@ -319,9 +325,15 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
 }
 
 .mdui-grid > .mdui-card,
-.mdui-grid > * > .mdui-card {
+.mdui-grid > * > .mdui-card,
+.mdui-grid > * {
   padding: var(--mdui-grid-card-padding, 18px 20px);
   gap: var(--mdui-grid-card-gap, 10px);
+  height: 100%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
 }
 
 /* Compact / Mobile Responsive Grid (Solution 2):
@@ -361,7 +373,7 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
 .mdui-row {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: stretch;
   flex-wrap: wrap;
   gap: var(--mdui-spacing, 16px);
   width: 100%;
@@ -375,11 +387,16 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   padding: var(--mdui-row-card-padding, 14px 18px);
 }
 
-/* Inside horizontal rows, cards and skeletons share row space evenly */
+/* Inside horizontal rows, cards and skeletons share row space evenly and stretch to equal height */
 .mdui-row > .mdui-skeleton,
 .mdui-row > .mdui-card {
   flex: 1 1 0;
   min-width: 220px;
+  height: 100%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
 }
 
 /* Inside horizontal rows, inputs share row space evenly */
@@ -551,12 +568,15 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   box-sizing: border-box;
 }
 
-/* In horizontal rows, columns take remaining space instead of forcing 100% width and wrapping */
+/* In horizontal rows, columns take remaining space, stretch to full row height, and top-align content */
 .mdui-row > .mdui-column {
   flex: 1 1 0%;
   min-width: 0;
   width: auto;
   gap: 6px;
+  height: 100%;
+  align-self: stretch;
+  justify-content: flex-start;
 }
 
 /* Row with image thumbnail and content: stay side-by-side without wrapping */

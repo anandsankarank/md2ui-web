@@ -758,6 +758,8 @@ body.theme-dark .mdui-card-neutral > .mdui-action-btn-primary:hover {
   box-shadow: var(--mdui-shadow-card);
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
   gap: var(--mdui-card-gap, 16px);
   box-sizing: border-box;
   overflow: hidden;
