@@ -3,9 +3,13 @@
  * All classes read from --mdui-* variables for easy consumer overriding.
  */
 
-/* Root document wrapper */
 a-mdui,
-markdown-view,
+markdown-view {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Root document wrapper */
 .mdui-root {
   font-family: var(--mdui-font-family);
   font-size: var(--mdui-font-size-base, 16px);
