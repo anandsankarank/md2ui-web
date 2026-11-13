@@ -23,7 +23,9 @@ export interface MarkdownActionTrigger {
     | 'insert'
     | 'delete'
     | 'insert-item'
-    | 'remove-item';
+    | 'remove-item'
+    | 'copy'
+    | 'clipboard';
   payload: string;
   assignments?: Record<string, string>; // for set: a=1, b=2
   triggers?: MarkdownActionTrigger[]; // for compound sequence: trigger1; trigger2
@@ -61,6 +63,10 @@ export class MarkdownActionHelper {
         assignments[k] = v;
       }
       return { type: 'set', payload: body, assignments };
+    }
+
+    if (trimmed.startsWith('copy:') || trimmed.startsWith('clipboard:')) {
+      return { type: 'copy' as any, payload: trimmed.replace(/^(copy|clipboard):/, '').trim() };
     }
 
     if (trimmed.startsWith('toggle:')) {

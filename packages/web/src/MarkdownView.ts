@@ -737,6 +737,20 @@ export class MarkdownView extends HTMLElement {
           const cur = Boolean(this._values[key]);
           this.handleStateChange(key, !cur);
         }
+      } else if (tr.type === 'copy' || (tr as any).type === 'clipboard') {
+        const textToCopy = TemplateInterpolator.interpolate(tr.payload || '', this._values);
+        if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(textToCopy).catch(() => {
+            this.copyFallback(textToCopy);
+          });
+        } else {
+          this.copyFallback(textToCopy);
+        }
+        this.dispatchEvent(new CustomEvent('copy', {
+          bubbles: true,
+          composed: true,
+          detail: { action, text: textToCopy }
+        }));
       } else if (tr.type === 'clear') {
         const key = tr.payload.trim();
         delete this._values[key];
@@ -835,6 +849,25 @@ export class MarkdownView extends HTMLElement {
       composed: true,
       detail: action
     }));
+  }
+
+  private copyFallback(text: string): void {
+    if (typeof document === 'undefined') return;
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      // Ignored
+    }
+    document.body.removeChild(textArea);
   }
 
   private evaluateActionPayload(raw: string): any {

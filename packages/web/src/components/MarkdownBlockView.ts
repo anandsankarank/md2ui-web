@@ -104,6 +104,9 @@ export class MarkdownBlockView {
       }
 
       case 'codeBlock': {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mdui-code-wrapper';
+
         const pre = document.createElement('pre');
         pre.className = `mdui-code-block ${classNames.codeBlock || ''}`.trim();
         const code = document.createElement('code');
@@ -112,7 +115,33 @@ export class MarkdownBlockView {
         }
         code.textContent = block.rawText || '';
         pre.appendChild(code);
-        return pre;
+        wrapper.appendChild(pre);
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'mdui-code-copy-btn';
+        copyBtn.setAttribute('aria-label', 'Copy code to clipboard');
+        copyBtn.setAttribute('title', 'Copy code');
+        copyBtn.innerHTML = '<span class="mdui-code-copy-icon">📋</span>';
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const text = block.rawText || '';
+          if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).catch(() => {
+              MarkdownBlockView.copyToClipboardFallback(text);
+            });
+          } else {
+            MarkdownBlockView.copyToClipboardFallback(text);
+          }
+          copyBtn.innerHTML = '<span class="mdui-code-copy-icon">✓</span>';
+          copyBtn.classList.add('mdui-copied');
+          setTimeout(() => {
+            copyBtn.innerHTML = '<span class="mdui-code-copy-icon">📋</span>';
+            copyBtn.classList.remove('mdui-copied');
+          }, 1500);
+        });
+        wrapper.appendChild(copyBtn);
+        return wrapper;
       }
 
       case 'table': {
@@ -715,5 +744,24 @@ export class MarkdownBlockView {
         spanEl.style.backgroundColor = `var(--mdui-color-${span.bgColor.toLowerCase()}, ${span.bgColor})`;
       }
     }
+  }
+
+  private static copyToClipboardFallback(text: string): void {
+    if (typeof document === 'undefined') return;
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+    } catch {
+      // Ignored
+    }
+    document.body.removeChild(textArea);
   }
 }

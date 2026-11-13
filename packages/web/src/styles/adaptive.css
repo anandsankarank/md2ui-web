@@ -90,6 +90,8 @@ markdown-view.mdui-padded > .mdui-hero:first-child {
    4.1 Inner Width Resolution & Clamping Ergonomics (iOS Adaptive Parity)
    ========================================================================== */
 /* Document Root: Center aligned with optimal reading/character measure (65-75ch / default 720px) */
+a-mdui,
+markdown-view,
 .mdui-root {
   display: flex;
   flex-direction: column;
@@ -98,6 +100,8 @@ markdown-view.mdui-padded > .mdui-hero:first-child {
   max-width: var(--mdui-resolved-container-width, var(--mdui-max-paragraph-width, 720px));
   margin-inline: auto;
   box-sizing: border-box;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .mdui-root > * {
