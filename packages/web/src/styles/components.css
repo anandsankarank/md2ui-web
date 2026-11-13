@@ -442,11 +442,15 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   font-size: 0.9rem;
   overflow-x: auto;
   box-sizing: border-box;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .mdui-code-block code {
   font-family: inherit;
   font-size: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .mdui-inline-code {
@@ -487,10 +491,11 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   background-color: var(--mdui-table-header-bg, #f8fafc);
   font-weight: 600;
   color: var(--mdui-color-text);
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
-.mdui-table code {
+.mdui-table td code {
   white-space: nowrap;
 }
 
