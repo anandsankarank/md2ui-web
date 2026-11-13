@@ -287,7 +287,7 @@ export class MarkdownChartView {
 
     const updateTooltip = (point: ChartDataPoint, barX: number, barY: number) => {
       const pct = ((point.value / total) * 100).toFixed(1);
-      const valStr = Number.isFinite(point.value) ? point.value.toLocaleString() : point.formattedValue;
+      const valStr = point.formattedValue || (Number.isFinite(point.value) ? point.value.toLocaleString() : String(point.value));
       tooltip.innerHTML = `
         <div class="mdui-chart-tooltip-header">${point.label}</div>
         <div class="mdui-chart-tooltip-body">
@@ -1290,10 +1290,11 @@ export class MarkdownChartView {
         rect.style.transition = 'all 0.2s ease';
 
         rect.addEventListener('mouseenter', () => {
+          const valDisplay = item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val));
           tooltip.innerHTML = `
             <div class="mdui-chart-tooltip-header">${label} (${sName})</div>
             <div class="mdui-chart-tooltip-body">
-              <span class="mdui-chart-tooltip-val">$${val}M</span>
+              <span class="mdui-chart-tooltip-val">${valDisplay}</span>
             </div>
           `;
           tooltip.style.left = `${((barX + barWidth / 2) / svgWidth) * 100}%`;
