@@ -1819,6 +1819,7 @@ input[type="range"].mdui-input-control {
 .mdui-chart-barchart-container {
   position: relative;
   width: 100%;
+  overflow: visible;
 }
 
 /* Floating Tooltip Callout */
@@ -1832,7 +1833,7 @@ input[type="range"].mdui-input-control {
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   pointer-events: none !important;
-  z-index: 20;
+  z-index: 50 !important;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1840,7 +1841,7 @@ input[type="range"].mdui-input-control {
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
-  transition: left 0.15s ease-out, top 0.15s ease-out, opacity 0.15s, visibility 0.15s;
+  transition: opacity 0.1s ease, visibility 0.1s ease;
 }
 
 .mdui-chart-tooltip,

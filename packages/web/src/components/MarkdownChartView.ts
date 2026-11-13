@@ -154,24 +154,24 @@ export class MarkdownChartView {
         const fraction = total > 0 ? val / total : 0;
         const percent = Math.round(fraction * 100);
 
-        if (nextVal) {
-          options.onStateChange('selectedKey', nextVal);
-          options.onStateChange('selectedItem', nextVal);
-          options.onStateChange('selectedValue', val);
-          options.onStateChange('selectedTotal', total);
-          options.onStateChange('selectedFraction', fraction);
-          options.onStateChange('selectedPercent', percent);
-        } else {
-          options.onStateChange('selectedKey', '');
-          options.onStateChange('selectedItem', '');
-          options.onStateChange('selectedValue', '');
-          options.onStateChange('selectedTotal', '');
-          options.onStateChange('selectedFraction', '');
-          options.onStateChange('selectedPercent', '');
-        }
-
         if (selectionKey) {
-          options.onStateChange(selectionKey, nextVal);
+          if (nextVal) {
+            options.onStateChange('selectedKey', nextVal);
+            options.onStateChange('selectedItem', nextVal);
+            options.onStateChange('selectedValue', val);
+            options.onStateChange('selectedTotal', total);
+            options.onStateChange('selectedFraction', fraction);
+            options.onStateChange('selectedPercent', percent);
+            options.onStateChange(selectionKey, nextVal);
+          } else {
+            options.onStateChange('selectedKey', '');
+            options.onStateChange('selectedItem', '');
+            options.onStateChange('selectedValue', '');
+            options.onStateChange('selectedTotal', '');
+            options.onStateChange('selectedFraction', '');
+            options.onStateChange('selectedPercent', '');
+            options.onStateChange(selectionKey, '');
+          }
         }
 
         if (triggerRaw) {
@@ -326,7 +326,9 @@ export class MarkdownChartView {
       hitRect.setAttribute('y', '10');
       hitRect.setAttribute('width', '60');
       hitRect.setAttribute('height', '200');
-      hitRect.setAttribute('fill', 'transparent');
+      hitRect.setAttribute('fill', 'rgba(0, 0, 0, 0.001)');
+      hitRect.setAttribute('pointer-events', 'all');
+      hitRect.style.pointerEvents = 'all';
       g.appendChild(hitRect);
 
       // Bar rect
@@ -338,6 +340,7 @@ export class MarkdownChartView {
       rect.setAttribute('rx', '6');
       rect.setAttribute('fill', isSelected ? 'url(#barGradActive)' : 'url(#barGrad)');
       rect.setAttribute('class', 'mdui-chart-bar');
+      rect.style.pointerEvents = 'none';
       g.appendChild(rect);
 
       // Value text above bar
@@ -349,6 +352,7 @@ export class MarkdownChartView {
       valText.setAttribute('font-size', '11');
       valText.setAttribute('font-weight', '600');
       valText.setAttribute('class', 'mdui-chart-val');
+      valText.style.pointerEvents = 'none';
       valText.textContent = d.formattedValue;
       g.appendChild(valText);
 
@@ -363,6 +367,7 @@ export class MarkdownChartView {
       lblText.setAttribute('class', `mdui-chart-label ${isSelected ? 'active' : ''}`);
       lblText.setAttribute('font-size', '11');
       lblText.setAttribute('font-weight', isSelected ? '700' : '500');
+      lblText.style.pointerEvents = 'none';
 
       lines.forEach((lineStr, lineIdx) => {
         const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
@@ -447,10 +452,13 @@ export class MarkdownChartView {
       row.appendChild(valSpan);
 
       row.addEventListener('click', () => {
-        if (selected === d.label) {
-          onSelect('');
-        } else {
-          onSelect(d.label);
+        const wasActive = row.classList.contains('active');
+        wrap.querySelectorAll('.mdui-hbar-row').forEach(r => r.classList.remove('active'));
+        if (!wasActive) {
+          row.classList.add('active');
+        }
+        if (onSelect) {
+          onSelect(wasActive ? '' : d.label);
         }
       });
       wrap.appendChild(row);
@@ -1295,7 +1303,9 @@ export class MarkdownChartView {
         hitRect.setAttribute('y', '10');
         hitRect.setAttribute('width', String(barWidth));
         hitRect.setAttribute('height', String(svgHeight - paddingBottom - 10));
-        hitRect.setAttribute('fill', 'transparent');
+        hitRect.setAttribute('fill', 'rgba(0, 0, 0, 0.001)');
+        hitRect.setAttribute('pointer-events', 'all');
+        hitRect.style.pointerEvents = 'all';
         barG.appendChild(hitRect);
 
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -1306,6 +1316,7 @@ export class MarkdownChartView {
         rect.setAttribute('rx', '4');
         rect.setAttribute('fill', isSelected ? '#10b981' : (colors[sIdx % colors.length]));
         rect.setAttribute('class', 'mdui-chart-bar');
+        rect.style.pointerEvents = 'none';
         rect.style.transition = 'fill 0.2s ease, opacity 0.2s ease';
         barG.appendChild(rect);
 
@@ -1328,6 +1339,14 @@ export class MarkdownChartView {
 
         barG.addEventListener('click', (e) => {
           e.stopPropagation();
+          const isCurrentlyActive = barG.classList.contains('active');
+          if (isCurrentlyActive) {
+            barG.classList.remove('active');
+            rect.setAttribute('fill', colors[sIdx % colors.length]);
+          } else {
+            barG.classList.add('active');
+            rect.setAttribute('fill', '#10b981');
+          }
           if (onSelect) onSelect(label);
         });
 
