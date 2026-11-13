@@ -1112,8 +1112,15 @@ export class MarkdownView extends HTMLElement {
    * Updates conditional blocks, interpolations, and live expressions
    * without re-parsing the AST.
    */
+  private _renderPending = false;
   private updateLiveBindings(): void {
-    this.render();
+    if (this._renderPending) return;
+    this._renderPending = true;
+    const schedule = typeof queueMicrotask === 'function' ? queueMicrotask : (fn: () => void) => setTimeout(fn, 0);
+    schedule(() => {
+      this._renderPending = false;
+      this.render();
+    });
   }
 }
 

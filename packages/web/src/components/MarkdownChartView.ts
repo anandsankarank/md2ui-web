@@ -283,6 +283,7 @@ export class MarkdownChartView {
     // Floating Tooltip Callout (hidden by default, shown ONLY on interaction)
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     const updateTooltip = (point: ChartDataPoint, barX: number, barY: number) => {
@@ -512,6 +513,7 @@ export class MarkdownChartView {
     // Floating Tooltip (shown ONLY on interaction)
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip mdui-chart-line-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     const circles: SVGCircleElement[] = [];
@@ -662,6 +664,7 @@ export class MarkdownChartView {
     // Floating Tooltip (shown ONLY on interaction)
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip mdui-chart-line-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     const s1Circles: SVGCircleElement[] = [];
@@ -1074,6 +1077,7 @@ export class MarkdownChartView {
     // Tooltip
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip mdui-chart-line-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     points.forEach((p) => {
@@ -1168,6 +1172,7 @@ export class MarkdownChartView {
     // Tooltip
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     points.forEach((p) => {
@@ -1246,6 +1251,7 @@ export class MarkdownChartView {
     // Tooltip
     const tooltip = document.createElement('div');
     tooltip.className = 'mdui-chart-tooltip';
+    tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
     const groupWidth = (svgWidth - paddingLeft - 20) / labels.length;
@@ -1266,6 +1272,7 @@ export class MarkdownChartView {
       labelText.setAttribute('y', String(svgHeight - 12));
       labelText.setAttribute('text-anchor', 'middle');
       labelText.setAttribute('class', `mdui-chart-x-label ${isSelected ? 'active' : ''}`);
+      labelText.style.pointerEvents = 'none';
       labelText.textContent = label;
       svg.appendChild(labelText);
 
@@ -1274,22 +1281,35 @@ export class MarkdownChartView {
         if (!item) return;
 
         const val = item.value;
-        const barH = (val / maxVal) * chartHeight;
+        const barH = Math.max(6, (val / maxVal) * chartHeight);
         const barX = groupX + sIdx * barWidth;
         const barY = svgHeight - paddingBottom - barH;
+
+        // Container group for bar + hit target
+        const barG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        barG.style.cursor = 'pointer';
+
+        // Generous vertical hit target to prevent mouseleave jitter on thin/short bars
+        const hitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        hitRect.setAttribute('x', String(barX));
+        hitRect.setAttribute('y', '10');
+        hitRect.setAttribute('width', String(barWidth));
+        hitRect.setAttribute('height', String(svgHeight - paddingBottom - 10));
+        hitRect.setAttribute('fill', 'transparent');
+        barG.appendChild(hitRect);
 
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('x', String(barX));
         rect.setAttribute('y', String(barY));
-        rect.setAttribute('width', String(barWidth - 4));
+        rect.setAttribute('width', String(Math.max(4, barWidth - 4)));
         rect.setAttribute('height', String(barH));
         rect.setAttribute('rx', '4');
         rect.setAttribute('fill', isSelected ? '#10b981' : (colors[sIdx % colors.length]));
         rect.setAttribute('class', 'mdui-chart-bar');
-        rect.style.cursor = 'pointer';
-        rect.style.transition = 'all 0.2s ease';
+        rect.style.transition = 'fill 0.2s ease, opacity 0.2s ease';
+        barG.appendChild(rect);
 
-        rect.addEventListener('mouseenter', () => {
+        barG.addEventListener('mouseenter', () => {
           const valDisplay = item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val));
           tooltip.innerHTML = `
             <div class="mdui-chart-tooltip-header">${label} (${sName})</div>
@@ -1302,16 +1322,16 @@ export class MarkdownChartView {
           tooltip.classList.add('visible');
         });
 
-        rect.addEventListener('mouseleave', () => {
+        barG.addEventListener('mouseleave', () => {
           tooltip.classList.remove('visible');
         });
 
-        rect.addEventListener('click', (e) => {
+        barG.addEventListener('click', (e) => {
           e.stopPropagation();
           if (onSelect) onSelect(label);
         });
 
-        svg.appendChild(rect);
+        svg.appendChild(barG);
       });
     });
 

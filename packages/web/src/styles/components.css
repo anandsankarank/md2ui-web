@@ -487,6 +487,11 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   background-color: var(--mdui-table-header-bg, #f8fafc);
   font-weight: 600;
   color: var(--mdui-color-text);
+  white-space: nowrap;
+}
+
+.mdui-table code {
+  white-space: nowrap;
 }
 
 .mdui-table tr:hover td {
@@ -1821,7 +1826,7 @@ input[type="range"].mdui-input-control {
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  pointer-events: none !important;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -1831,6 +1836,19 @@ input[type="range"].mdui-input-control {
   opacity: 0;
   visibility: hidden;
   transition: left 0.15s ease-out, top 0.15s ease-out, opacity 0.15s, visibility 0.15s;
+}
+
+.mdui-chart-tooltip,
+.mdui-chart-tooltip * {
+  pointer-events: none !important;
+}
+
+.mdui-chart-svg text,
+.mdui-chart-val,
+.mdui-chart-label,
+.mdui-chart-x-label {
+  pointer-events: none !important;
+  user-select: none;
 }
 
 .mdui-chart-tooltip.visible {
