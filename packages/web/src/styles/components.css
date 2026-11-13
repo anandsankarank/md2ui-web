@@ -1614,10 +1614,16 @@ input[type="range"].mdui-input-control {
   margin: 6px 0;
 }
 
-/* In horizontal rows, skeleton cards share space evenly */
-.mdui-row > .mdui-skeleton {
+/* In horizontal rows, cards and skeletons share space evenly and stretch to equal height */
+.mdui-row > .mdui-skeleton,
+.mdui-row > .mdui-card {
   flex: 1 1 0;
   min-width: 220px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  box-sizing: border-box;
 }
 
 /* Custom Style Spans */

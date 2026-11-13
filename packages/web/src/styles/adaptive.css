@@ -300,7 +300,6 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
 .mdui-auto > * {
   flex: 1 1 260px;
   box-sizing: border-box;
-  height: 100%;
   align-self: stretch;
   display: flex;
   flex-direction: column;
@@ -329,11 +328,11 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
 .mdui-grid > * {
   padding: var(--mdui-grid-card-padding, 18px 20px);
   gap: var(--mdui-grid-card-gap, 10px);
-  height: 100%;
   align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  box-sizing: border-box;
 }
 
 /* Compact / Mobile Responsive Grid (Solution 2):
@@ -392,11 +391,11 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
 .mdui-row > .mdui-card {
   flex: 1 1 0;
   min-width: 220px;
-  height: 100%;
   align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  box-sizing: border-box;
 }
 
 /* Inside horizontal rows, inputs share row space evenly */
@@ -574,9 +573,18 @@ markdown-view[data-screen-class="compact"] .mdui-grid > * > .mdui-card {
   min-width: 0;
   width: auto;
   gap: 6px;
-  height: 100%;
   align-self: stretch;
+  display: flex;
+  flex-direction: column;
   justify-content: flex-start;
+  box-sizing: border-box;
+}
+
+.mdui-row > .mdui-column > .mdui-card {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Row with image thumbnail and content: stay side-by-side without wrapping */
