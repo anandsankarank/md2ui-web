@@ -418,16 +418,19 @@ export class MarkdownBlockView {
     } else if (lowerStyle === 'hero') {
       archetypeClass = 'mdui-hero mdui-bleed';
       container.setAttribute('data-layout-bleed', 'true');
-    } else if (lowerStyle === 'grid') {
+    } else if (lowerStyle === 'grid' || lowerStyle.startsWith('grid(')) {
       archetypeClass = 'mdui-grid';
-      const cols = group?.attributes?.columns || group?.attributes?.cols || (block.attributes as any)?.columns || (block.attributes as any)?.cols;
-      if (cols && !isNaN(Number(cols))) {
-        container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      const rawCols = group?.attributes?.columns || group?.attributes?.cols || (block.attributes as any)?.columns || (block.attributes as any)?.cols;
+      const cleanCols = rawCols ? String(rawCols).replace(/[^\d]/g, '') : '';
+      const gridParenMatch = lowerStyle.match(/^grid\((\d+)\)/);
+      const finalCols = cleanCols || (gridParenMatch ? gridParenMatch[1] : '');
+      if (finalCols && !isNaN(Number(finalCols)) && Number(finalCols) > 0) {
+        container.style.gridTemplateColumns = `repeat(${finalCols}, minmax(0, 1fr))`;
       }
       const minCellWidth = group?.attributes?.['min-cell-width'] || group?.attributes?.minCellWidth || (block.attributes as any)?.['min-cell-width'];
       if (minCellWidth) {
         const formatted = /^\d+$/.test(minCellWidth) ? `${minCellWidth}px` : minCellWidth;
-        container.style.gridTemplateColumns = `repeat(auto-fill, minmax(${formatted}, 1fr))`;
+        container.style.gridTemplateColumns = `repeat(auto-fit, minmax(${formatted}, 1fr))`;
       }
     } else if (lowerStyle === 'row') {
       archetypeClass = 'mdui-row';
@@ -497,11 +500,14 @@ export class MarkdownBlockView {
       // Layout archetype
       if (lowerCompounds.includes('row') && !archetypeClass.includes('mdui-row')) archetypeClass += ' mdui-row';
       if (lowerCompounds.includes('flow') && !archetypeClass.includes('mdui-flow')) archetypeClass += ' mdui-flow';
-      if (lowerCompounds.includes('grid') && !archetypeClass.includes('mdui-grid')) {
+      if (lowerCompounds.some(s => s === 'grid' || s.startsWith('grid(')) && !archetypeClass.includes('mdui-grid')) {
         archetypeClass += ' mdui-grid';
-        const cols = group?.attributes?.columns || group?.attributes?.cols || (block.attributes as any)?.columns || (block.attributes as any)?.cols;
-        if (cols && !isNaN(Number(cols))) {
-          container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+        const rawCols = group?.attributes?.columns || group?.attributes?.cols || (block.attributes as any)?.columns || (block.attributes as any)?.cols;
+        const cleanCols = rawCols ? String(rawCols).replace(/[^\d]/g, '') : '';
+        const gridParenMatch = lowerCompounds.find(s => s.startsWith('grid('))?.match(/^grid\((\d+)\)/);
+        const finalCols = cleanCols || (gridParenMatch ? gridParenMatch[1] : '');
+        if (finalCols && !isNaN(Number(finalCols)) && Number(finalCols) > 0) {
+          container.style.gridTemplateColumns = `repeat(${finalCols}, minmax(0, 1fr))`;
         }
       }
       if (lowerCompounds.includes('column') && !archetypeClass.includes('mdui-column')) archetypeClass += ' mdui-column';

@@ -324,7 +324,7 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
    ========================================================================== */
 .mdui-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--mdui-spacing, 16px);
   align-items: stretch;
   width: 100%;
@@ -349,7 +349,7 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
    Automatically reflows into 1 column when Dynamic Type / font scaling expands. */
 @container (max-width: 719px) {
   .mdui-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(130px, 9.5em)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(130px, 9.5em)), 1fr));
     gap: var(--mdui-grid-compact-gap, 12px);
   }
 
@@ -362,7 +362,7 @@ markdown-view[data-screen-class="compact"] .mdui-hero {
 
 a-mdui[data-screen-class="compact"] .mdui-grid,
 markdown-view[data-screen-class="compact"] .mdui-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(130px, 9.5em)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(130px, 9.5em)), 1fr));
   gap: var(--mdui-grid-compact-gap, 12px);
 }
 

@@ -316,23 +316,24 @@ export class MarkdownGroupHelper {
         }
       } else if (token.endsWith(':') && ti + 1 < tokens.length) {
         const k = token.slice(0, -1);
-        const v = tokens[++ti].replace(/^['"]|['"]$/g, '');
+        const v = tokens[++ti].replace(/^['"]|['"]$/g, '').replace(/\)+$/, '');
         if (k === 'id') id = v;
         attributes[k] = v;
       } else if (token.includes('=')) {
         const eq = token.indexOf('=');
         const k = token.slice(0, eq);
-        const v = token.slice(eq + 1).replace(/^['"]|['"]$/g, '');
+        const v = token.slice(eq + 1).replace(/^['"]|['"]$/g, '').replace(/\)+$/, '');
         if (k === 'id') id = v;
         attributes[k] = v;
       } else if (token.includes(':')) {
         const colon = token.indexOf(':');
         const k = token.slice(0, colon);
-        const v = token.slice(colon + 1).replace(/^['"]|['"]$/g, '');
+        const v = token.slice(colon + 1).replace(/^['"]|['"]$/g, '').replace(/\)+$/, '');
         if (k === 'id') id = v;
         attributes[k] = v;
       } else {
-        attributes[token] = 'true';
+        const cleanTok = token.replace(/\)+$/, '');
+        attributes[cleanTok] = 'true';
       }
     }
 
