@@ -85,16 +85,16 @@ export class AdaptiveDataView {
         const cardTitle = document.createElement('div');
         cardTitle.className = 'mdui-data-card-title';
 
-        const valSpan = document.createElement('span');
-        valSpan.className = 'mdui-data-card-main-val';
-        valSpan.textContent = firstVal;
-
         const badgeSpan = document.createElement('span');
         badgeSpan.className = 'mdui-data-card-badge';
         badgeSpan.textContent = firstHeader;
 
-        cardTitle.appendChild(valSpan);
+        const valSpan = document.createElement('span');
+        valSpan.className = 'mdui-data-card-main-val';
+        valSpan.textContent = firstVal;
+
         cardTitle.appendChild(badgeSpan);
+        cardTitle.appendChild(valSpan);
         card.appendChild(cardTitle);
       }
 
