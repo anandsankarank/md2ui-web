@@ -164,20 +164,14 @@ export class MarkdownInlineView {
       }
     }
 
-    if (span.colorName) {
-      if (span.colorName.startsWith('#')) {
-        spanEl.style.color = span.colorName;
-      } else {
-        spanEl.style.color = `var(--mdui-color-${span.colorName.toLowerCase()}, ${span.colorName})`;
-      }
+    if (span.colorName && !span.colorName.startsWith('#')) {
+      const token = span.colorName.toLowerCase();
+      spanEl.style.color = `var(--mdui-color-${token}, ${span.colorName})`;
     }
 
-    if (span.bgColor) {
-      if (span.bgColor.startsWith('#')) {
-        spanEl.style.backgroundColor = span.bgColor;
-      } else {
-        spanEl.style.backgroundColor = `var(--mdui-color-${span.bgColor.toLowerCase()}, ${span.bgColor})`;
-      }
+    if (span.bgColor && !span.bgColor.startsWith('#')) {
+      const token = span.bgColor.toLowerCase();
+      spanEl.style.backgroundColor = `var(--mdui-color-${token}-bg, var(--mdui-color-${token}, ${span.bgColor}))`;
     }
   }
 }

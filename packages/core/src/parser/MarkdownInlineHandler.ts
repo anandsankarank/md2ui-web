@@ -64,9 +64,16 @@ export class MarkdownInlineHandler {
               if (part.startsWith('.')) {
                 fontStyles.push(part.slice(1));
               } else if (part.toLowerCase().startsWith('bg:')) {
-                bgColor = part.slice(3).trim();
+                const bg = part.slice(3).trim();
+                // As per specification, only semantic/palette color references are allowed (no hardcoded #hex/rgb)
+                if (!bg.startsWith('#') && !bg.startsWith('rgb') && !bg.startsWith('hsl')) {
+                  bgColor = bg;
+                }
               } else if (part.length > 0) {
-                colorName = part;
+                // As per specification, only semantic/palette color references are allowed (no hardcoded #hex/rgb)
+                if (!part.startsWith('#') && !part.startsWith('rgb') && !part.startsWith('hsl')) {
+                  colorName = part;
+                }
               }
             }
             if (fontStyles.length > 0) {
@@ -94,7 +101,7 @@ export class MarkdownInlineHandler {
             } else {
               // Form 3: Legacy colon suffix: {{status:.bold,red}} or {{monthlyRate||currency:.headline,teal}} or {{userName|Guest:.bold,accent}}
               const lastSeg = pipeSegments[pipeSegments.length - 1];
-              const colonMatch = lastSeg.match(/:(\.[a-zA-Z]+|#[a-fA-F0-9]{3,8}|bg:[^\s,]+|[a-zA-Z]+)(?:,\s*(\.[a-zA-Z]+|#[a-fA-F0-9]{3,8}|bg:[^\s,]+|[a-zA-Z]+))*$/);
+              const colonMatch = lastSeg.match(/:(\.[a-zA-Z]+|bg:[a-zA-Z]+|[a-zA-Z]+)(?:,\s*(\.[a-zA-Z]+|bg:[a-zA-Z]+|[a-zA-Z]+))*$/);
               if (colonMatch) {
                 const styleSpec = lastSeg.slice(colonMatch.index! + 1);
                 parseStyleParts(styleSpec);
@@ -116,15 +123,14 @@ export class MarkdownInlineHandler {
         }
       }
 
-      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title}text{} or {#hex}text{}
+      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title}text{}
       if (text[i] === '{' && text[i + 1] !== '{' && text[i + 1] !== '}') {
         const closeBrace = text.indexOf('}', i + 1);
         if (closeBrace !== -1) {
           const spec = text.slice(i + 1, closeBrace);
-          // Only if spec looks like a style (.font, #hex, bg:color, color, or comma)
+          // Only if spec looks like a style (.font, bg:color, color, or comma) - hardcoded hex disallowed
           const isStyleSpec =
             spec.startsWith('.') ||
-            spec.startsWith('#') ||
             spec.toLowerCase().startsWith('bg:') ||
             spec.includes(',') ||
             /^[a-zA-Z]+$/.test(spec);
@@ -145,9 +151,14 @@ export class MarkdownInlineHandler {
                 if (part.startsWith('.')) {
                   fontStyles.push(part.slice(1));
                 } else if (part.toLowerCase().startsWith('bg:')) {
-                  bgColor = part.slice(3).trim();
+                  const bg = part.slice(3).trim();
+                  if (!bg.startsWith('#') && !bg.startsWith('rgb') && !bg.startsWith('hsl')) {
+                    bgColor = bg;
+                  }
                 } else if (part.length > 0) {
-                  colorName = part;
+                  if (!part.startsWith('#') && !part.startsWith('rgb') && !part.startsWith('hsl')) {
+                    colorName = part;
+                  }
                 }
               }
               if (fontStyles.length > 0) {
