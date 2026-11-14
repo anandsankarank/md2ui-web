@@ -468,8 +468,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 
 /* Tables */
 .mdui-table-wrapper {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
   border-radius: var(--mdui-radius-card);
   border: 1px solid var(--mdui-color-border);
   box-sizing: border-box;
@@ -481,28 +480,32 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 .mdui-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   text-align: left;
+  table-layout: auto;
 }
 
 .mdui-table th,
 .mdui-table td {
-  padding: var(--mdui-table-cell-padding, 12px 16px);
+  padding: var(--mdui-table-cell-padding, 12px 14px);
   border-bottom: 1px solid var(--mdui-color-border);
-  white-space: nowrap;
+  white-space: normal;
   word-break: normal;
+  overflow-wrap: break-word;
+  vertical-align: middle;
 }
 
 .mdui-table th {
   background-color: var(--mdui-table-header-bg, #f8fafc);
   font-weight: 600;
   color: var(--mdui-color-text);
-  white-space: nowrap;
+  white-space: normal;
   word-break: normal;
 }
 
 .mdui-table td code {
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .mdui-table tr:hover td {
