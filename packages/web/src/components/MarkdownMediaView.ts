@@ -1,9 +1,16 @@
 import { ParsedBlock } from '@a-mdui/core';
 
+function isSafeMediaUrl(targetUrl: string): boolean {
+  if (!targetUrl) return false;
+  const lower = targetUrl.trim().toLowerCase();
+  return !lower.startsWith('javascript:') && !lower.startsWith('vbscript:') && !lower.startsWith('data:text/html');
+}
+
 export class MarkdownMediaView {
   static render(block: ParsedBlock, customClass?: string): HTMLElement {
     const mediaType = block.mediaType || 'image';
-    const url = block.mediaUrl || '';
+    const rawUrl = block.mediaUrl || '';
+    const url = isSafeMediaUrl(rawUrl) ? rawUrl : '';
     const alt = block.altText || '';
     const attrs = block.attributes || {};
 
@@ -118,6 +125,7 @@ export class MarkdownMediaView {
       } else {
         iframe.style.aspectRatio = '16 / 9';
       }
+      iframe.sandbox = 'allow-scripts allow-forms allow-popups';
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
       iframe.allowFullscreen = true;
       return iframe;

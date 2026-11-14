@@ -1,5 +1,15 @@
 import { ParsedBlock, MarkdownAction } from '@a-mdui/core';
 
+function escapeHtml(str: string): string {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export interface ChartDataPoint {
   label: string;
   value: number;
@@ -306,9 +316,10 @@ export class MarkdownChartView {
 
     const updateTooltip = (point: ChartDataPoint, barX: number, barY: number) => {
       const pct = ((point.value / total) * 100).toFixed(1);
-      const valStr = point.formattedValue || (Number.isFinite(point.value) ? point.value.toLocaleString() : String(point.value));
+      const valStr = escapeHtml(point.formattedValue || (Number.isFinite(point.value) ? point.value.toLocaleString() : String(point.value)));
+      const safeLabel = escapeHtml(point.label);
       tooltip.innerHTML = `
-        <div class="mdui-chart-tooltip-header">${point.label}</div>
+        <div class="mdui-chart-tooltip-header">${safeLabel}</div>
         <div class="mdui-chart-tooltip-body">
           <span class="mdui-chart-tooltip-val">${valStr}</span>
           <span class="mdui-chart-tooltip-badge">${pct}%</span>
@@ -583,10 +594,12 @@ export class MarkdownChartView {
         circle.setAttribute('r', '7');
         circle.classList.add('hovered');
 
+        const safeLabel = escapeHtml(p.label);
+        const safeVal = escapeHtml(p.formattedValue || (Number.isFinite(p.value) ? p.value.toLocaleString() : String(p.value)));
         tooltip.innerHTML = `
-          <div class="mdui-chart-tooltip-header">${p.label}</div>
+          <div class="mdui-chart-tooltip-header">${safeLabel}</div>
           <div class="mdui-chart-tooltip-body">
-            <span class="mdui-chart-tooltip-val">${p.formattedValue || p.value.toLocaleString()}</span>
+            <span class="mdui-chart-tooltip-val">${safeVal}</span>
           </div>
         `;
         const leftPct = (p.x / width) * 100;
@@ -764,18 +777,24 @@ export class MarkdownChartView {
           growthBadge = `<span class="mdui-chart-tooltip-badge">${Number(diffPct) >= 0 ? '+' : ''}${diffPct}%</span>`;
         }
 
+        const safeLabel = escapeHtml(monthLabel);
+        const safeS1 = escapeHtml(s1Name);
+        const safeS2 = escapeHtml(s2Name);
+        const safeV1 = escapeHtml(v1Str);
+        const safeV2 = escapeHtml(v2Str);
+
         tooltip.innerHTML = `
-          <div class="mdui-chart-tooltip-header">${monthLabel}</div>
+          <div class="mdui-chart-tooltip-header">${safeLabel}</div>
           <div class="mdui-chart-tooltip-multiline">
             <div class="mdui-chart-tooltip-row">
               <span class="legend-dot dashed"></span>
-              <span class="series-name">${s1Name}:</span>
-              <span class="series-val">${v1Str}</span>
+              <span class="series-name">${safeS1}:</span>
+              <span class="series-val">${safeV1}</span>
             </div>
             <div class="mdui-chart-tooltip-row">
               <span class="legend-dot emerald"></span>
-              <span class="series-name">${s2Name}:</span>
-              <span class="series-val highlight">${v2Str}</span>
+              <span class="series-name">${safeS2}:</span>
+              <span class="series-val highlight">${safeV2}</span>
               ${growthBadge}
             </div>
           </div>
@@ -824,8 +843,8 @@ export class MarkdownChartView {
     const legend = document.createElement('div');
     legend.className = 'mdui-chart-legend';
     legend.innerHTML = `
-      <span class="legend-item"><span class="legend-dot dashed"></span> ${s1Name}</span>
-      <span class="legend-item"><span class="legend-dot emerald"></span> ${s2Name}</span>
+      <span class="legend-item"><span class="legend-dot dashed"></span> ${escapeHtml(s1Name)}</span>
+      <span class="legend-item"><span class="legend-dot emerald"></span> ${escapeHtml(s2Name)}</span>
     `;
 
     wrap.appendChild(legend);
@@ -974,11 +993,22 @@ export class MarkdownChartView {
       const item = document.createElement('div');
       item.className = `mdui-pie-legend-item ${isSelected ? 'active' : ''}`;
       item.style.cursor = 'pointer';
-      item.innerHTML = `
-        <span class="legend-color-box" style="background:${colors[i % colors.length]}"></span>
-        <span class="legend-name">${d.label}</span>
-        <span class="legend-val">${d.formattedValue}</span>
-      `;
+
+      const colorBox = document.createElement('span');
+      colorBox.className = 'legend-color-box';
+      colorBox.style.background = colors[i % colors.length];
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'legend-name';
+      nameSpan.textContent = d.label;
+
+      const valSpan = document.createElement('span');
+      valSpan.className = 'legend-val';
+      valSpan.textContent = d.formattedValue;
+
+      item.appendChild(colorBox);
+      item.appendChild(nameSpan);
+      item.appendChild(valSpan);
       item.addEventListener('click', () => {
         if (selected === d.label) {
           onSelect('');
@@ -1122,10 +1152,12 @@ export class MarkdownChartView {
       svg.appendChild(text);
 
       circle.addEventListener('mouseenter', () => {
+        const safeLabel = escapeHtml(p.label);
+        const safeVal = escapeHtml(String(p.value));
         tooltip.innerHTML = `
-          <div class="mdui-chart-tooltip-header">${p.label}</div>
+          <div class="mdui-chart-tooltip-header">${safeLabel}</div>
           <div class="mdui-chart-tooltip-body">
-            <span class="mdui-chart-tooltip-val">${p.value} ms</span>
+            <span class="mdui-chart-tooltip-val">${safeVal} ms</span>
           </div>
         `;
         const leftPct = (p.x / width) * 100;
@@ -1217,10 +1249,12 @@ export class MarkdownChartView {
       svg.appendChild(text);
 
       circle.addEventListener('mouseenter', () => {
+        const safeLabel = escapeHtml(p.label);
+        const safeVal = escapeHtml(String(p.value));
         tooltip.innerHTML = `
-          <div class="mdui-chart-tooltip-header">Load: ${p.label}%</div>
+          <div class="mdui-chart-tooltip-header">Load: ${safeLabel}%</div>
           <div class="mdui-chart-tooltip-body">
-            <span class="mdui-chart-tooltip-val">Efficiency: ${p.value}%</span>
+            <span class="mdui-chart-tooltip-val">Efficiency: ${safeVal}%</span>
           </div>
         `;
         const leftPct = (p.x / width) * 100;
@@ -1276,9 +1310,11 @@ export class MarkdownChartView {
 
     const updateTooltip = (item: ChartDataPoint, label: string, sName: string, barX: number, barY: number, barW: number) => {
       const val = item.value;
-      const valDisplay = item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val));
+      const valDisplay = escapeHtml(item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val)));
+      const safeLabel = escapeHtml(label);
+      const safeSName = escapeHtml(sName);
       tooltip.innerHTML = `
-        <div class="mdui-chart-tooltip-header">${label} (${sName})</div>
+        <div class="mdui-chart-tooltip-header">${safeLabel} (${safeSName})</div>
         <div class="mdui-chart-tooltip-body">
           <span class="mdui-chart-tooltip-val">${valDisplay}</span>
         </div>

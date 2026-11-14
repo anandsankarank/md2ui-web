@@ -253,7 +253,48 @@ export class MarkdownView extends HTMLElement {
     }
   }
 
+  private isAllowedSrcUrl(urlStr: string): boolean {
+    if (!urlStr) return false;
+    const trimmed = urlStr.trim().toLowerCase();
+    if (trimmed.startsWith('javascript:') || trimmed.startsWith('file:') || trimmed.startsWith('data:') || trimmed.startsWith('vbscript:')) {
+      return false;
+    }
+    try {
+      if (urlStr.startsWith('/') || urlStr.startsWith('./') || urlStr.startsWith('../')) {
+        return true;
+      }
+      const parsed = new URL(urlStr, typeof window !== 'undefined' ? window.location.href : 'http://localhost');
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return false;
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '::1' ||
+        host === '0.0.0.0' ||
+        host.startsWith('127.') ||
+        host.startsWith('169.254.') ||
+        host.startsWith('10.') ||
+        host.startsWith('192.168.') ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+      ) {
+        if (typeof window !== 'undefined' && parsed.origin === window.location.origin) {
+          return true;
+        }
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async fetchMarkdown(url: string): Promise<void> {
+    if (!this.isAllowedSrcUrl(url)) {
+      console.warn('[A-MDUI] Blocked unsafe or private src URL:', url);
+      return;
+    }
     try {
       const res = await fetch(url);
       if (res.ok) {
@@ -706,7 +747,12 @@ export class MarkdownView extends HTMLElement {
         }));
       } else if (tr.type === 'url') {
         const rawUrl = tr.payload || '';
-        const url = TemplateInterpolator.interpolate(rawUrl, this._values);
+        const url = TemplateInterpolator.interpolate(rawUrl, this._values).trim();
+        const lowerUrl = url.toLowerCase();
+        if (lowerUrl.startsWith('javascript:') || lowerUrl.startsWith('vbscript:') || lowerUrl.startsWith('data:text/html')) {
+          console.warn('[A-MDUI] Blocked unsafe action URL scheme:', url);
+          return;
+        }
         if (typeof window !== 'undefined' && url) {
           const target = action.attributes?.target || '_blank';
           window.open(url, target, 'noopener,noreferrer');
