@@ -468,7 +468,9 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 
 /* Tables */
 .mdui-table-wrapper {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--mdui-radius-card);
   border: 1px solid var(--mdui-color-border);
   box-sizing: border-box;
