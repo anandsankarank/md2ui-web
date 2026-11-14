@@ -17,16 +17,17 @@ export class MarkdownChartView {
   }
 
   private static positionTooltip(tooltip: HTMLElement, leftPct: number, topPct: number): void {
+    const clampedLeft = Math.max(5, Math.min(95, leftPct));
     let transformX = '-50%';
     let arrowLeft = '50%';
-    if (leftPct > 70) {
+    if (clampedLeft > 68) {
       transformX = '-85%';
       arrowLeft = '85%';
-    } else if (leftPct < 30) {
+    } else if (clampedLeft < 32) {
       transformX = '-15%';
       arrowLeft = '15%';
     }
-    tooltip.style.left = `${leftPct}%`;
+    tooltip.style.left = `${clampedLeft}%`;
     tooltip.style.top = `${topPct}%`;
     tooltip.style.transform = `translate(${transformX}, -100%) translateY(-10px)`;
     tooltip.style.setProperty('--arrow-left', arrowLeft);
