@@ -16,6 +16,23 @@ export class MarkdownChartView {
     ].includes(s);
   }
 
+  private static positionTooltip(tooltip: HTMLElement, leftPct: number, topPct: number): void {
+    let transformX = '-50%';
+    let arrowLeft = '50%';
+    if (leftPct > 70) {
+      transformX = '-85%';
+      arrowLeft = '85%';
+    } else if (leftPct < 30) {
+      transformX = '-15%';
+      arrowLeft = '15%';
+    }
+    tooltip.style.left = `${leftPct}%`;
+    tooltip.style.top = `${topPct}%`;
+    tooltip.style.transform = `translate(${transformX}, -100%) translateY(-10px)`;
+    tooltip.style.setProperty('--arrow-left', arrowLeft);
+    tooltip.classList.add('visible');
+  }
+
   static render(
     block: ParsedBlock,
     options: {
@@ -298,9 +315,7 @@ export class MarkdownChartView {
       `;
       const leftPct = ((barX + 20) / svgWidth) * 100;
       const topPct = (barY / svgHeight) * 100;
-      tooltip.style.left = `${leftPct}%`;
-      tooltip.style.top = `${topPct}%`;
-      tooltip.classList.add('visible');
+      MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
     };
 
     const hideTooltip = () => {
@@ -575,9 +590,7 @@ export class MarkdownChartView {
         `;
         const leftPct = (p.x / width) * 100;
         const topPct = (p.y / height) * 100;
-        tooltip.style.left = `${leftPct}%`;
-        tooltip.style.top = `${topPct}%`;
-        tooltip.classList.add('visible');
+        MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
       });
 
       hitRect.addEventListener('mouseleave', () => {
@@ -770,9 +783,7 @@ export class MarkdownChartView {
         const leftPct = (x / width) * 100;
         const topY = Math.min(s1Points[i].y, s2Points[i].y);
         const topPct = (topY / height) * 100;
-        tooltip.style.left = `${leftPct}%`;
-        tooltip.style.top = `${topPct}%`;
-        tooltip.classList.add('visible');
+        MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
       });
 
       hitRect.addEventListener('mouseleave', () => {
@@ -1116,9 +1127,9 @@ export class MarkdownChartView {
             <span class="mdui-chart-tooltip-val">${p.value} ms</span>
           </div>
         `;
-        tooltip.style.left = `${(p.x / width) * 100}%`;
-        tooltip.style.top = `${(p.y / height) * 100}%`;
-        tooltip.classList.add('visible');
+        const leftPct = (p.x / width) * 100;
+        const topPct = (p.y / height) * 100;
+        MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
       });
 
       circle.addEventListener('mouseleave', () => {
@@ -1211,9 +1222,9 @@ export class MarkdownChartView {
             <span class="mdui-chart-tooltip-val">Efficiency: ${p.value}%</span>
           </div>
         `;
-        tooltip.style.left = `${(p.x / width) * 100}%`;
-        tooltip.style.top = `${(p.y / height) * 100}%`;
-        tooltip.classList.add('visible');
+        const leftPct = (p.x / width) * 100;
+        const topPct = (p.y / height) * 100;
+        MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
       });
 
       circle.addEventListener('mouseleave', () => {
@@ -1262,6 +1273,24 @@ export class MarkdownChartView {
     tooltip.style.pointerEvents = 'none';
     wrap.appendChild(tooltip);
 
+    const updateTooltip = (item: ChartDataPoint, label: string, sName: string, barX: number, barY: number, barW: number) => {
+      const val = item.value;
+      const valDisplay = item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val));
+      tooltip.innerHTML = `
+        <div class="mdui-chart-tooltip-header">${label} (${sName})</div>
+        <div class="mdui-chart-tooltip-body">
+          <span class="mdui-chart-tooltip-val">${valDisplay}</span>
+        </div>
+      `;
+      const leftPct = ((barX + barW / 2) / svgWidth) * 100;
+      const topPct = (barY / svgHeight) * 100;
+      MarkdownChartView.positionTooltip(tooltip, leftPct, topPct);
+    };
+
+    const hideTooltip = () => {
+      tooltip.classList.remove('visible');
+    };
+
     const groupWidth = (svgWidth - paddingLeft - 20) / labels.length;
     const barWidth = Math.max(14, (groupWidth - 16) / seriesNames.length);
 
@@ -1269,6 +1298,8 @@ export class MarkdownChartView {
     const colors = isSameColor
       ? ['rgba(59, 130, 246, 0.55)', 'rgba(37, 99, 235, 1.0)'] // Unified shades of primary blue
       : ['#3b82f6', '#10b981', '#f59e0b', '#ec4899'];
+
+    const allBarGroups: SVGElement[] = [];
 
     labels.forEach((label, lIdx) => {
       const groupX = paddingLeft + lIdx * groupWidth;
@@ -1292,10 +1323,13 @@ export class MarkdownChartView {
         const barH = Math.max(6, (val / maxVal) * chartHeight);
         const barX = groupX + sIdx * barWidth;
         const barY = svgHeight - paddingBottom - barH;
+        const seriesColor = colors[sIdx % colors.length];
 
         // Container group for bar + hit target
         const barG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        barG.setAttribute('class', `mdui-bar-group ${isSelected ? 'active' : ''}`);
         barG.style.cursor = 'pointer';
+        allBarGroups.push(barG);
 
         // Generous vertical hit target to prevent mouseleave jitter on thin/short bars
         const hitRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -1314,45 +1348,51 @@ export class MarkdownChartView {
         rect.setAttribute('width', String(Math.max(4, barWidth - 4)));
         rect.setAttribute('height', String(barH));
         rect.setAttribute('rx', '4');
-        rect.setAttribute('fill', isSelected ? '#10b981' : (colors[sIdx % colors.length]));
-        rect.setAttribute('class', 'mdui-chart-bar');
+        rect.setAttribute('fill', seriesColor); // Retains its series identity, never overwritten with another series' color
+        rect.setAttribute('class', `mdui-chart-bar ${isSelected ? 'active' : ''}`);
         rect.style.pointerEvents = 'none';
-        rect.style.transition = 'fill 0.2s ease, opacity 0.2s ease';
+        rect.style.transition = 'opacity 0.2s ease, filter 0.2s ease, stroke 0.2s ease';
         barG.appendChild(rect);
 
-        barG.addEventListener('mouseenter', () => {
-          const valDisplay = item.formattedValue || (Number.isFinite(val) ? val.toLocaleString() : String(val));
-          tooltip.innerHTML = `
-            <div class="mdui-chart-tooltip-header">${label} (${sName})</div>
-            <div class="mdui-chart-tooltip-body">
-              <span class="mdui-chart-tooltip-val">${valDisplay}</span>
-            </div>
-          `;
-          tooltip.style.left = `${((barX + barWidth / 2) / svgWidth) * 100}%`;
-          tooltip.style.top = `${(barY / svgHeight) * 100}%`;
-          tooltip.classList.add('visible');
-        });
+        const show = () => {
+          updateTooltip(item, label, sName, barX, barY, barWidth);
+        };
 
-        barG.addEventListener('mouseleave', () => {
-          tooltip.classList.remove('visible');
-        });
+        barG.addEventListener('mouseenter', show);
+        barG.addEventListener('mouseleave', hideTooltip);
+
+        // Mobile touch support
+        barG.addEventListener('touchstart', () => {
+          show();
+        }, { passive: true });
 
         barG.addEventListener('click', (e) => {
           e.stopPropagation();
           const isCurrentlyActive = barG.classList.contains('active');
+          allBarGroups.forEach(grp => {
+            grp.classList.remove('active');
+            grp.querySelector('.mdui-chart-bar')?.classList.remove('active');
+          });
+
           if (isCurrentlyActive) {
-            barG.classList.remove('active');
-            rect.setAttribute('fill', colors[sIdx % colors.length]);
+            svg.classList.remove('mdui-chart-has-selection');
+            hideTooltip();
+            if (onSelect) onSelect('');
           } else {
             barG.classList.add('active');
-            rect.setAttribute('fill', '#10b981');
+            rect.classList.add('active');
+            svg.classList.add('mdui-chart-has-selection');
+            show();
+            if (onSelect) onSelect(label);
           }
-          if (onSelect) onSelect(label);
         });
 
         svg.appendChild(barG);
       });
     });
+
+    svg.addEventListener('mouseleave', hideTooltip);
+    wrap.addEventListener('mouseleave', hideTooltip);
 
     wrap.appendChild(svg);
     return wrap;
