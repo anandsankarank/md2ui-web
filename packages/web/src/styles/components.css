@@ -477,6 +477,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 
 .mdui-table {
   width: 100%;
+  min-width: max-content;
   border-collapse: collapse;
   font-size: 0.95rem;
   text-align: left;
@@ -484,7 +485,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 
 @media (max-width: 640px) {
   .mdui-table {
-    min-width: 500px;
+    min-width: 600px;
   }
 }
 
@@ -492,14 +493,16 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 .mdui-table td {
   padding: var(--mdui-table-cell-padding, 12px 16px);
   border-bottom: 1px solid var(--mdui-color-border);
+  white-space: nowrap;
+  word-break: normal;
 }
 
 .mdui-table th {
   background-color: var(--mdui-table-header-bg, #f8fafc);
   font-weight: 600;
   color: var(--mdui-color-text);
-  white-space: normal;
-  word-break: break-word;
+  white-space: nowrap;
+  word-break: normal;
 }
 
 .mdui-table td code {
