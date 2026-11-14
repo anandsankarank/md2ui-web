@@ -469,6 +469,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
 /* Tables */
 .mdui-table-wrapper {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: var(--mdui-radius-card);
   border: 1px solid var(--mdui-color-border);
   box-sizing: border-box;
@@ -479,6 +480,12 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   border-collapse: collapse;
   font-size: 0.95rem;
   text-align: left;
+}
+
+@media (max-width: 640px) {
+  .mdui-table {
+    min-width: 500px;
+  }
 }
 
 .mdui-table th,
@@ -1486,24 +1493,30 @@ input[type="checkbox"]:checked + .mdui-toggle-switch::after {
   display: flex;
   width: 100%;
   max-width: 100%;
-  min-width: 0;
   box-sizing: border-box;
   background-color: var(--mdui-color-surface-subtle);
   padding: 4px;
   border-radius: var(--mdui-radius-input);
   border: 1px solid var(--mdui-color-border);
   gap: 4px;
-  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+}
+
+.mdui-segmented::-webkit-scrollbar {
+  display: none;
 }
 
 .mdui-segmented-btn {
-  flex: 1 1 0%;
-  min-width: 0;
+  flex: 1 0 auto;
+  min-width: max-content;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 6px 6px;
+  padding: 6px 14px;
   border-radius: calc(var(--mdui-radius-input) - 2px);
   border: none;
   background: transparent;
@@ -1513,9 +1526,8 @@ input[type="checkbox"]:checked + .mdui-toggle-switch::after {
   color: var(--mdui-color-text);
   cursor: pointer;
   transition: all 0.15s;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: clip;
 }
 
 .mdui-segmented-btn[data-selected="true"] {

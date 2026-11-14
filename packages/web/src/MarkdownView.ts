@@ -44,6 +44,7 @@ export class MarkdownView extends HTMLElement {
   private cachedBlocks: ParsedBlock[] = [];
   private isRendering = false;
   private resetScroll = false;
+  private _isUserTouching = false;
   public activeTimers: Array<ReturnType<typeof setInterval>> = [];
 
   constructor() {
@@ -182,8 +183,14 @@ export class MarkdownView extends HTMLElement {
     }
   }
 
+  private onTouchStart = () => { this._isUserTouching = true; };
+  private onTouchEnd = () => { this._isUserTouching = false; };
+
   connectedCallback(): void {
     this.layout.attach(this);
+    this.addEventListener('touchstart', this.onTouchStart, { passive: true });
+    this.addEventListener('touchend', this.onTouchEnd, { passive: true });
+    this.addEventListener('touchcancel', this.onTouchEnd, { passive: true });
     applyTheme(this, this._theme);
     if (!this.hasAttribute('data-mdui-theme') && this._theme.name) {
       this.setAttribute('data-mdui-theme', this._theme.name);
@@ -209,6 +216,9 @@ export class MarkdownView extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.removeEventListener('touchstart', this.onTouchStart);
+    this.removeEventListener('touchend', this.onTouchEnd);
+    this.removeEventListener('touchcancel', this.onTouchEnd);
     this.clearTimers();
     this.layout.detach();
   }
@@ -303,9 +313,11 @@ export class MarkdownView extends HTMLElement {
           activeEl &&
           this.contains(activeEl) &&
           (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
-        if (!hasFocusedInput) {
-          this.recomputeVariables();
-          this.updateLiveBindings();
+        if (!hasFocusedInput && !this._isUserTouching) {
+          const changed = this.recomputeVariables();
+          if (changed) {
+            this.updateLiveBindings();
+          }
         }
       }, 1000);
       this.activeTimers.push(timerId);
@@ -625,9 +637,10 @@ export class MarkdownView extends HTMLElement {
     this.updateLiveBindings();
   }
 
-  private recomputeVariables(): void {
-    if (!this.computedVariables || Object.keys(this.computedVariables).length === 0) return;
+  private recomputeVariables(): boolean {
+    if (!this.computedVariables || Object.keys(this.computedVariables).length === 0) return false;
 
+    let anyChanged = false;
     for (let pass = 0; pass < 5; pass++) {
       let changed = false;
       for (const [varName, formula] of Object.entries(this.computedVariables)) {
@@ -635,10 +648,12 @@ export class MarkdownView extends HTMLElement {
         if (newVal !== undefined && newVal !== this._values[varName]) {
           this._values[varName] = newVal;
           changed = true;
+          anyChanged = true;
         }
       }
       if (!changed) break;
     }
+    return anyChanged;
   }
 
   private handleAction(action: MarkdownAction): void {
