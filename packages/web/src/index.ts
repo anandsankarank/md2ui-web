@@ -24,3 +24,4 @@ export * from './components/MarkdownTableView.js';
 export * from './components/MarkdownSkeletonView.js';
 export * from './components/MarkdownMediaView.js';
 export * from './components/MarkdownCarouselView.js';
+export * from './components/AdaptiveDataView.js';
