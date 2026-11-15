@@ -1319,6 +1319,43 @@ input[type="range"] {
   font-size: 0.9rem;
 }
 
+.action-intent-text {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: #f1f5f9;
+  line-height: 1.5;
+}
+
+.action-state-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.action-state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 0.76rem;
+  font-family: var(--font-mono);
+}
+
+.action-state-chip .chip-key {
+  color: #94a3b8;
+}
+
+.action-state-chip .chip-val {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
 .action-payload-text pre {
   margin-top: 6px;
   background: rgba(0, 0, 0, 0.3);

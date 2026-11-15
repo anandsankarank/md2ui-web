@@ -506,6 +506,11 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
 
   public async sendTurn(userText: string, actionPayload?: { action: string; state: Record<string, string> }) {
     if (this.isStreaming) return;
+
+    if (actionPayload && (!userText || userText.trim() === '')) {
+      userText = AIChatStudio.generateMeaningfulIntent(actionPayload.action, actionPayload.state);
+    }
+
     this.isStreaming = true;
     this.updateStreamingUI(true);
 
@@ -693,6 +698,111 @@ ${errMsg}
     return str.trim();
   }
 
+  public static generateMeaningfulIntent(
+    action: string,
+    state: Record<string, string>,
+    label?: string
+  ): string {
+    const act = (action || '').toLowerCase();
+    const lbl = (label || '').toLowerCase();
+
+    // 1. Flight Search & Booking
+    if (act === 'searchflights' || act.includes('flight') || lbl.includes('flight')) {
+      const dest = state['destination'] || state['to'] || 'Tokyo (HND)';
+      const pax = state['passengers'] || state['pax'] || '2';
+      const rawCabin = state['cabin'] || state['class'] || 'business';
+      const cabin = rawCabin.charAt(0).toUpperCase() + rawCabin.slice(1);
+      return `Search available flights to ${dest} for ${pax} passenger(s) in ${cabin} class.`;
+    }
+
+    // 2. Boarding Pass
+    if (act === 'issueboardingpass' || act.includes('boarding') || lbl.includes('boarding')) {
+      const flight = state['selectedFlight'] || state['flight'] || 'NH-107';
+      const seat = state['seatPref'] || state['seat'] || 'Window';
+      return `Issue instant boarding pass for flight ${flight} with ${seat} seat preference.`;
+    }
+
+    // 3. Checkout / Place Order / Store
+    if (
+      act === 'checkout' ||
+      act === 'placeorder' ||
+      act === 'confirmorder' ||
+      lbl.includes('order') ||
+      lbl.includes('checkout') ||
+      lbl.includes('buy')
+    ) {
+      const total = state['total'] || state['grandTotal'] || state['price'];
+      const prod = state['selectedProduct'] || state['product'] || state['item'];
+      const qty = state['qty'] || state['quantity'] || '1';
+      if (prod) {
+        const totalStr = total ? ` (Total: ${total.startsWith('$') ? total : '$' + total})` : '';
+        return `Order ${qty}x ${prod}${totalStr}.`;
+      }
+      if (total) {
+        return `Proceed to checkout and place order (Total: ${total}).`;
+      }
+      return 'Proceed to checkout with selected order items.';
+    }
+
+    // 4. Doctor / Medical Appointment
+    if (act.includes('appointment') || lbl.includes('appointment') || state['doctor'] || state['appointmentDate']) {
+      const doc = state['doctor'] || 'Physician';
+      const date = state['appointmentDate'] || state['date'] || 'upcoming date';
+      return `Confirm medical consultation with ${doc} on ${date}.`;
+    }
+
+    // 5. Signup / Registration
+    if (
+      act === 'signup' ||
+      act === 'register' ||
+      act === 'createaccount' ||
+      lbl.includes('sign up') ||
+      lbl.includes('register')
+    ) {
+      const role = state['role'] || state['accountType'] || '';
+      const email = state['email'] || state['step1Email'] || '';
+      if (role && email) {
+        return `Submit ${role} account registration for ${email}.`;
+      }
+      return role ? `Submit ${role} account registration.` : 'Submit account registration.';
+    }
+
+    // 6. Astrological Details
+    if (state['dob'] || state['place_of_birth'] || act.includes('astrolog') || lbl.includes('birth')) {
+      const dob = state['dob'] || '1995-08-15';
+      const place = state['place_of_birth'] || 'Chennai, India';
+      return `Calculate natal chart for birth on ${dob} in ${place}.`;
+    }
+
+    // 7. General Submit / Continue
+    if (act === 'submit' || act === 'continue' || act.startsWith('action_') || act === 'form') {
+      const pairs = Object.entries(state)
+        .filter(([k, v]) => !k.startsWith('_') && v && String(v).trim() !== '')
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => `${k.charAt(0).toUpperCase() + k.slice(1)}: ${v}`)
+        .join(', ');
+
+      const actionTitle = label && label.trim() !== '' && !label.includes('→') ? label.trim() : 'Submitted';
+      return pairs ? `${actionTitle} (${pairs})` : `Continue with submitted options.`;
+    }
+
+    // 8. Generic Default Action
+    const cleanLabel = (label || action)
+      .replace(/→/g, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/[_-]/g, ' ')
+      .trim()
+      .replace(/\b\w/g, c => c.toUpperCase());
+
+    const relevantPairs = Object.entries(state)
+      .filter(([k, v]) => !k.startsWith('_') && v && String(v).trim() !== '')
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k.replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}: ${v}`)
+      .join(', ');
+
+    return relevantPairs ? `${cleanLabel} (${relevantPairs})` : cleanLabel;
+  }
+
   private getSimulatedResponse(userText: string, actionPayload?: { action: string; state: Record<string, string> }): string {
     if (actionPayload) {
       const act = actionPayload.action;
@@ -736,7 +846,50 @@ Seat: **${seat}** · Priority Group 1 · Gate Closes In: **{{ gateCountdown | co
 :::`;
       }
 
-      if (st.dob || st.place_of_birth || act === 'submit' || act === 'continue') {
+      if (st.selectedProduct || act === 'checkout' || act === 'placeOrder' || act.includes('order')) {
+        const prod = st.selectedProduct || 'Pro Wireless Headphones';
+        const qty = st.qty || '1';
+        const price = st.price || '299';
+        const total = st.total || `$${Number(qty) * Number(price)}`;
+        return `@orderId("ORD-98421")
+::: callout [type: success, announce: "Order placed successfully!"]
+### 🛍️ Order Confirmed · {{ orderId }}
+Thank you for your order! Your items have been confirmed and queued for fulfillment.
+:::
+
+::: card
+### 📦 Order Summary
+- **Product**: **${prod}**
+- **Quantity**: ${qty}
+- **Unit Price**: $${price}
+- **Total Paid**: **${total}**
+- **Estimated Delivery**: 2 business days via Express Tracked
+
+[View Live Tracking](action:track){secondary} [Shop More Gear](action:shopAgain){primary}
+:::`;
+      }
+
+      if (st.doctor || st.appointmentDate || act.includes('appointment')) {
+        const doc = st.doctor || 'Dr. Sarah Chen, MD (Cardiology)';
+        const date = st.appointmentDate || '2026-11-20';
+        return `@bookingRef("MED-7719")
+::: callout [type: success, announce: "Appointment confirmed!"]
+### 🩺 Appointment Confirmed · {{ bookingRef }}
+Your consultation has been scheduled with **${doc}**.
+:::
+
+::: card
+### 📋 Consultation Details
+- **Attending Physician**: **${doc}**
+- **Scheduled Date**: ${date} at 10:00 AM EST
+- **Format**: Video Telehealth / Clinical Suite
+- **Pre-visit Instructions**: Please have your recent medical history ready.
+
+[Add to Calendar](action:calendar){secondary} [Reschedule](action:reschedule){primary}
+:::`;
+      }
+
+      if (st.dob || st.place_of_birth) {
         const dob = st.dob || '1995-08-15';
         const place = st.place_of_birth || 'Chennai, India';
         return `# 🔮 Astrological Reading
@@ -915,16 +1068,28 @@ Generated screen responding to: **"${userText}"**
     msgEl.id = `chat-msg-${id}`;
 
     if (isAction && actionPayload) {
+      const statePairs = Object.entries(actionPayload.state || {})
+        .filter(([k, v]) => !k.startsWith('_') && v !== undefined && v !== null && String(v).trim() !== '');
+
+      const stateChipsHtml = statePairs.length > 0
+        ? `<div class="action-state-chips">
+            ${statePairs.map(([k, v]) => `
+              <span class="action-state-chip">
+                <span class="chip-key">${this.escapeHtml(k)}:</span>
+                <span class="chip-val">${this.escapeHtml(String(v))}</span>
+              </span>
+            `).join('')}
+          </div>`
+        : '';
+
       msgEl.innerHTML = `
         <div class="user-msg-bubble action-bubble">
           <div class="action-bubble-badge">
             <span class="action-icon">⚡</span>
-            <span class="action-title">ACTION DISPATCHED</span>
+            <span class="action-title">ACTION: ${this.escapeHtml(actionPayload.action)}</span>
           </div>
-          <div class="action-payload-text">
-            <strong>${actionPayload.action}</strong>
-            <pre>${JSON.stringify(actionPayload.state, null, 2)}</pre>
-          </div>
+          <div class="msg-text action-intent-text">${this.escapeHtml(text)}</div>
+          ${stateChipsHtml}
         </div>
       `;
     } else {
@@ -998,16 +1163,55 @@ Generated screen responding to: **"${userText}"**
     this.messagesListEl.appendChild(msgEl);
 
     // Setup action listener on <a-mdui> ONCE
-    const mduiEl = msgEl.querySelector('a-mdui') as HTMLElement & { content: string; markdownPadding: () => void };
+    const mduiEl = msgEl.querySelector('a-mdui') as HTMLElement & {
+      content: string;
+      values?: Record<string, unknown>;
+      markdownPadding: () => void;
+    };
     if (mduiEl) {
       if (typeof mduiEl.markdownPadding === 'function') {
         mduiEl.markdownPadding();
       }
+
+      let lastDispatched = 0;
+      const dispatchAction = (actionName: string, stateValues: Record<string, unknown>, label?: string) => {
+        const now = Date.now();
+        if (now - lastDispatched < 80) return;
+        lastDispatched = now;
+
+        const stateDict: Record<string, string> = {};
+        for (const [k, v] of Object.entries(stateValues || {})) {
+          if (k.startsWith('_')) continue;
+          if (typeof v === 'object' && v !== null) {
+            stateDict[k] = JSON.stringify(v);
+          } else if (v !== undefined && v !== null) {
+            stateDict[k] = String(v);
+          }
+        }
+        const intentText = AIChatStudio.generateMeaningfulIntent(actionName, stateDict, label);
+        this.sendTurn(intentText, { action: actionName, state: stateDict });
+      };
+
+      // Listen for form submit event
+      mduiEl.addEventListener('submit', ((e: CustomEvent) => {
+        const detail = e.detail || {};
+        const act = detail.formId || detail.id || detail.action?.id || 'submit';
+        const vals = detail.values || mduiEl.values || {};
+        const label = detail.action?.label || '';
+        dispatchAction(act, vals, label);
+      }) as EventListener);
+
+      // Listen for general action event
       mduiEl.addEventListener('action', ((e: CustomEvent) => {
         const detail = e.detail || {};
-        const act = detail.action || 'submit';
-        const st = detail.state || {};
-        this.sendTurn('', { action: act, state: st });
+        const trType = detail.trigger?.type || detail.type;
+        if (trType === 'submit') {
+          return;
+        }
+        const act = detail.trigger?.payload || detail.id || detail.name || detail.action || 'action';
+        const vals = (mduiEl as any).values || detail.values || {};
+        const label = detail.label || detail.action?.label || '';
+        dispatchAction(act, vals, label);
       }) as EventListener);
     }
 
