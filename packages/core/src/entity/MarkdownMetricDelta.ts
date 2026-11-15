@@ -41,6 +41,11 @@ export class MarkdownMetricDeltaParser {
     if (tokens.length === 0) return null;
 
     let delta = tokens[0];
+    if (delta.startsWith('.') || delta.startsWith('#') || delta.includes(':')) {
+      // It's a CSS class, hex color, or key:value style attribute, not a delta value
+      return null;
+    }
+
     const modifiers = tokens.slice(1).map(t => t.toLowerCase());
 
     const isNeutral = delta.toLowerCase() === 'neutral' || delta === '0' || delta === '0%' || delta === '0.0%';

@@ -163,8 +163,8 @@ body.theme-dark,
 [data-color-mode="dark"],
 [color-scheme="dark"],
 .dark {
-  --mdui-color-primary: #3b82f6;
-  --mdui-color-primary-hover: #60a5fa;
+  --mdui-color-primary: #2563eb;
+  --mdui-color-primary-hover: #1d4ed8;
   --mdui-color-primary-text: #ffffff;
 
   --mdui-color-secondary: #1e293b;
@@ -234,8 +234,8 @@ a-mdui.mdui-theme-dark .mdui-root,
 a-mdui[data-mdui-theme="dark"] .mdui-root,
 markdown-view.mdui-theme-dark .mdui-root,
 markdown-view[data-mdui-theme="dark"] .mdui-root {
-  --mdui-color-primary: #3b82f6;
-  --mdui-color-primary-hover: #60a5fa;
+  --mdui-color-primary: #2563eb;
+  --mdui-color-primary-hover: #1d4ed8;
   --mdui-color-primary-text: #ffffff;
   --mdui-color-secondary: #1e293b;
   --mdui-color-secondary-hover: #334155;

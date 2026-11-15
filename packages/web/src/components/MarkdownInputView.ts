@@ -518,6 +518,10 @@ export class MarkdownInputView {
       range.type = 'range';
       range.id = `input_${resolvedId}`;
       range.setAttribute('data-input-key', resolvedId);
+      range.setAttribute('aria-label', input.label || resolvedId);
+      range.setAttribute('aria-valuemin', String(input.min ?? 0));
+      range.setAttribute('aria-valuemax', String(input.max ?? 100));
+      range.setAttribute('aria-valuenow', String(currentValue));
       range.min = String(input.min ?? 0);
       range.max = String(input.max ?? 100);
       range.step = String(input.step ?? 1);
@@ -526,6 +530,7 @@ export class MarkdownInputView {
       range.className = 'mdui-input-control';
 
       range.addEventListener('input', () => {
+        range.setAttribute('aria-valuenow', range.value);
         updateSliderLabel(range.value);
         handler.onValueChange(resolvedId, Number(range.value));
       });
