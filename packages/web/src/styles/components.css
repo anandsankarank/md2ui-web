@@ -523,11 +523,11 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
  * Reflows tabular data into clean vertical card tiles
  * ==================================================== */
 @container table-container (max-width: 600px) {
-  .mdui-table-thead {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) .mdui-table-thead {
     display: none !important;
   }
-  .mdui-table,
-  .mdui-table tbody {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) .mdui-table,
+  .mdui-table-wrapper:not(.mdui-table-horizontal) .mdui-table tbody {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
@@ -535,7 +535,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
-  .mdui-table tr.mdui-table-row {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) tr.mdui-table-row {
     display: flex !important;
     flex-direction: column !important;
     background: var(--mdui-color-card-bg, #0f172a) !important;
@@ -546,10 +546,10 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
     width: 100% !important;
   }
-  .mdui-table tr.mdui-table-row:hover td {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) tr.mdui-table-row:hover td {
     background: transparent !important;
   }
-  .mdui-table td.mdui-table-td {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td {
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -562,12 +562,12 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     box-sizing: border-box !important;
     white-space: normal !important;
   }
-  .mdui-table td.mdui-table-td:last-child {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td:last-child {
     border-bottom: none !important;
     padding-bottom: 2px !important;
   }
   /* Primary title cell (first column) */
-  .mdui-table td.mdui-table-td:first-child {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td:first-child {
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -578,7 +578,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     width: 100% !important;
     box-sizing: border-box !important;
   }
-  .mdui-table td.mdui-table-td:first-child::before {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td:first-child::before {
     order: 1 !important;
     display: inline-block !important;
     width: auto !important;
@@ -594,7 +594,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     flex-shrink: 0 !important;
     margin-bottom: 2px !important;
   }
-  .mdui-table td.mdui-table-td:first-child .mdui-table-cell-content {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td:first-child .mdui-table-cell-content {
     order: 2 !important;
     font-size: 1.05rem !important;
     font-weight: 700 !important;
@@ -605,7 +605,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     overflow-wrap: break-word !important;
     line-height: 1.35 !important;
   }
-  .mdui-table td.mdui-table-td::before {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td::before {
     content: attr(data-header);
     display: block;
     font-size: 0.74rem;
@@ -616,7 +616,7 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
     text-align: left;
     width: 100%;
   }
-  .mdui-table td.mdui-table-td .mdui-table-cell-content {
+  .mdui-table-wrapper:not(.mdui-table-horizontal) td.mdui-table-td .mdui-table-cell-content {
     display: block;
     font-size: 0.92rem;
     color: var(--mdui-color-text, #f8fafc);

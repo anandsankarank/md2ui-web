@@ -1,5 +1,130 @@
 import { ParsedBlock } from '@a-mdui/core';
 
+export interface ColumnMetricResult {
+  weights: number[];
+  columnModes: number[];
+}
+
+/**
+ * Extracts plain text from a ParsedBlock cell hierarchy
+ */
+function extractCellRawText(cellBlock: ParsedBlock): string {
+  if (cellBlock.rawText) return cellBlock.rawText;
+  if (cellBlock.children && cellBlock.children.length > 0) {
+    return cellBlock.children.map(extractCellRawText).join(' ');
+  }
+  return '';
+}
+
+/**
+ * Strips inline markdown tokens, links, and attribute blocks to get visual length
+ */
+function stripMarkdownFormatting(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // [link](url) -> link
+    .replace(/[`*_~]/g, '')                     // bold/italic/code ticks
+    .replace(/\{[^}]+\}/g, '')                  // {.success}, etc.
+    .trim();
+}
+
+/**
+ * Calculates statistical Mode length for each column and derives proportional weights.
+ * Applies binning with bucket size 4 and minimum character safety floor.
+ */
+export function computeColumnWeights(headers: string[], rows: string[][]): ColumnMetricResult {
+  const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
+  const columnModes: number[] = [];
+  const BIN_SIZE = 4;
+  const MIN_CHAR_FLOOR = 8;
+
+  for (let c = 0; c < colCount; c++) {
+    const headerLen = stripMarkdownFormatting(headers[c] || '').length;
+    const bins = new Map<number, number>();
+
+    for (let r = 0; r < rows.length; r++) {
+      const cellLen = stripMarkdownFormatting(rows[r]?.[c] || '').length;
+      const bin = Math.floor(cellLen / BIN_SIZE) * BIN_SIZE;
+      bins.set(bin, (bins.get(bin) || 0) + 1);
+    }
+
+    let maxCount = 0;
+    let modeVal = headerLen;
+    bins.forEach((count, bin) => {
+      if (count > maxCount) {
+        maxCount = count;
+        modeVal = bin + BIN_SIZE / 2;
+      }
+    });
+
+    const effectiveMetric = Math.max(headerLen, modeVal, MIN_CHAR_FLOOR);
+    columnModes.push(effectiveMetric);
+  }
+
+  const total = columnModes.reduce((acc, m) => acc + m, 0) || 1;
+  const weights = columnModes.map((m) => m / total);
+  return { weights, columnModes };
+}
+
+/**
+ * Measures dynamic character width and cell padding in real-time, responding
+ * to Dynamic Type, browser zoom, and root font scaling.
+ */
+export function measureDynamicTypeMetrics(sampleCell: HTMLElement): { charWidthPx: number; cellPaddingPx: number } {
+  if (typeof window === 'undefined') {
+    return { charWidthPx: 8, cellPaddingPx: 20 };
+  }
+
+  const style = window.getComputedStyle(sampleCell);
+  const paddingLeft = parseFloat(style.paddingLeft) || 10;
+  const paddingRight = parseFloat(style.paddingRight) || 10;
+  const cellPaddingPx = paddingLeft + paddingRight;
+
+  let charWidthPx = (parseFloat(style.fontSize) || 13) * 0.6;
+  try {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const fontStr = `${style.fontWeight || '400'} ${style.fontSize || '13px'} ${style.fontFamily || 'sans-serif'}`;
+      ctx.font = fontStr;
+      const measured = ctx.measureText('0').width;
+      if (measured > 0) {
+        charWidthPx = measured;
+      }
+    }
+  } catch {
+    // Canvas fallback
+  }
+
+  return { charWidthPx, cellPaddingPx };
+}
+
+/**
+ * Feasibility Check:
+ * Returns true if and only if EVERY column has enough allocated width to display
+ * at least 10 characters on a single line without wrapping.
+ */
+export function isTableFeasibleHorizontally(
+  availableWidth: number,
+  weights: number[],
+  charWidthPx: number,
+  cellPaddingPx: number
+): boolean {
+  if (availableWidth <= 0 || weights.length === 0) return true;
+
+  for (let j = 0; j < weights.length; j++) {
+    const allocatedColWidth = availableWidth * weights[j];
+    const usableWidth = allocatedColWidth - cellPaddingPx;
+    const visibleChars = usableWidth / charWidthPx;
+
+    // If ANY column has fewer than 10 single-line characters:
+    if (visibleChars < 10) {
+      return false; // Not feasible horizontally -> reflow to vertical
+    }
+  }
+
+  return true;
+}
+
 export class MarkdownTableView {
   static render(
     block: ParsedBlock,
@@ -19,6 +144,7 @@ export class MarkdownTableView {
     tbody.className = 'mdui-table-tbody';
 
     const headers: string[] = [];
+    const rowsData: string[][] = [];
 
     if (block.children) {
       for (const rowBlock of block.children) {
@@ -26,6 +152,8 @@ export class MarkdownTableView {
           const isHeader = Boolean(rowBlock.attributes?.isHeader);
           const tr = document.createElement('tr');
           tr.className = isHeader ? 'mdui-table-header-row' : 'mdui-table-row';
+
+          const currentRowData: string[] = [];
 
           if (rowBlock.children) {
             let colIndex = 0;
@@ -48,11 +176,14 @@ export class MarkdownTableView {
                 frag.appendChild(renderSpans(cellBlock));
               }
 
+              const cellText = extractCellRawText(cellBlock) || frag.textContent || '';
+
               if (isHeader) {
-                const headerText = cellBlock.rawText?.trim() || frag.textContent?.trim() || `Col ${colIndex + 1}`;
+                const headerText = cellText.trim() || `Col ${colIndex + 1}`;
                 headers.push(headerText);
                 cell.appendChild(frag);
               } else {
+                currentRowData.push(cellText.trim());
                 const headerLabel = headers[colIndex] || '';
                 cell.setAttribute('data-header', headerLabel);
 
@@ -70,11 +201,26 @@ export class MarkdownTableView {
           if (isHeader) {
             thead.appendChild(tr);
           } else {
+            rowsData.push(currentRowData);
             tbody.appendChild(tr);
           }
         }
       }
     }
+
+    // Compute column statistical Mode lengths and normalized weights
+    const { weights } = computeColumnWeights(headers, rowsData);
+
+    // Build colgroup with mode-weighted percentages
+    const colgroup = document.createElement('colgroup');
+    const colElements: HTMLTableColElement[] = [];
+    for (let c = 0; c < weights.length; c++) {
+      const col = document.createElement('col');
+      col.style.width = `${(weights[c] * 100).toFixed(2)}%`;
+      colgroup.appendChild(col);
+      colElements.push(col);
+    }
+    table.appendChild(colgroup);
 
     if (thead.children.length > 0) {
       table.appendChild(thead);
@@ -82,21 +228,44 @@ export class MarkdownTableView {
     table.appendChild(tbody);
     wrapper.appendChild(table);
 
-    // Responsive container-aware observer to guarantee card reflow on mobile
+    // Responsive container-aware observer: dynamically measures Dynamic Type character width
+    // and determines horizontal feasibility based on the 10-character single-line threshold.
+    const updateLayout = () => {
+      const availableWidth = wrapper.clientWidth;
+      if (availableWidth <= 0) return;
+
+      const sampleCell = (wrapper.querySelector('th, td') as HTMLElement) || wrapper;
+      const { charWidthPx, cellPaddingPx } = measureDynamicTypeMetrics(sampleCell);
+      const isFeasible = isTableFeasibleHorizontally(availableWidth, weights, charWidthPx, cellPaddingPx);
+
+      if (isFeasible) {
+        wrapper.classList.remove('mdui-table-compact');
+        wrapper.classList.add('mdui-table-horizontal');
+        table.style.tableLayout = 'fixed';
+        colElements.forEach((col, idx) => {
+          col.style.width = `${(weights[idx] * 100).toFixed(2)}%`;
+        });
+      } else {
+        wrapper.classList.remove('mdui-table-horizontal');
+        wrapper.classList.add('mdui-table-compact');
+        table.style.tableLayout = '';
+      }
+    };
+
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const width = entry.contentRect.width;
-          if (width > 0 && width < 600) {
-            wrapper.classList.add('mdui-table-compact');
-          } else if (width >= 600) {
-            wrapper.classList.remove('mdui-table-compact');
-          }
-        }
+      const ro = new ResizeObserver(() => {
+        updateLayout();
       });
       ro.observe(wrapper);
+    }
+
+    if (typeof requestAnimationFrame !== 'undefined') {
+      requestAnimationFrame(() => updateLayout());
+    } else {
+      setTimeout(updateLayout, 0);
     }
 
     return wrapper;
   }
 }
+
