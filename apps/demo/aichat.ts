@@ -662,7 +662,7 @@ label: Seat Preference
         return `@gateCountdown(1800)
 ::: callout [type: success, announce: "Boarding pass issued for flight ${flight}"]
 ### ✅ Boarding Pass Issued · ${flight}
-Seat: **${seat}** · Priority Group 1 · Gate Closes In: **{{ gateCountdown || countdown }}**
+Seat: **${seat}** · Priority Group 1 · Gate Closes In: **{{ gateCountdown | countdown }}**
 :::`;
       }
 
@@ -782,7 +782,7 @@ max: 5
 label: Quantity (@qty)
 ???
 
-Total: **{{ qty * price || currency }}**
+Total: **{{ qty * price | currency }}**
 
 [Order Now](action:submit){primary}
 :::`;
@@ -886,20 +886,10 @@ Generated screen responding to: **"${userText}"**
     const msgEl = document.createElement('div');
     msgEl.className = 'aichat-msg-row msg-assistant';
     msgEl.id = `chat-msg-${id}`;
-    this.messagesListEl.appendChild(msgEl);
-
-    this.updateMessageDOM(msg);
-    this.scrollToBottom();
-    return msg;
-  }
-
-  private updateMessageDOM(msg: ChatMessage) {
-    const el = document.getElementById(`chat-msg-${msg.id}`);
-    if (!el) return;
 
     const provider = LLM_PROVIDERS[this.activeProviderId] || LLM_PROVIDERS.simulated;
 
-    el.innerHTML = `
+    msgEl.innerHTML = `
       <div class="assistant-msg-card">
         <!-- Message Header -->
         <div class="msg-header">
@@ -912,10 +902,10 @@ Generated screen responding to: **"${userText}"**
           </div>
 
           <div class="msg-header-right">
-            ${msg.telemetry ? `<span class="telemetry-badge">${msg.telemetry}</span>` : ''}
+            <span class="telemetry-badge" style="${telemetry ? '' : 'display:none;'}">${telemetry}</span>
             <div class="msg-mode-toggle">
-              <button type="button" class="btn-mode ${msg.displayMode === 'ui' ? 'active' : ''}" data-mode="ui">UI</button>
-              <button type="button" class="btn-mode ${msg.displayMode === 'raw' ? 'active' : ''}" data-mode="raw">Raw</button>
+              <button type="button" class="btn-mode active" data-mode="ui">UI</button>
+              <button type="button" class="btn-mode" data-mode="raw">Raw</button>
             </div>
             <button type="button" class="btn-copy-msg" title="Copy raw markdown">📋</button>
           </div>
@@ -923,38 +913,36 @@ Generated screen responding to: **"${userText}"**
 
         <!-- Message Body -->
         <div class="msg-body">
-          <div class="msg-ui-container" style="${msg.displayMode === 'ui' ? '' : 'display:none;'}">
+          <div class="msg-ui-container">
             <a-mdui markdown-padding></a-mdui>
           </div>
-          <div class="msg-raw-container" style="${msg.displayMode === 'raw' ? '' : 'display:none;'}">
-            <pre><code>${this.escapeHtml(msg.content)}</code></pre>
+          <div class="msg-raw-container" style="display:none;">
+            <pre><code></code></pre>
           </div>
         </div>
       </div>
     `;
 
-    // Hook up UI element
-    const mduiEl = el.querySelector('a-mdui') as HTMLElement & { markdownPadding: () => void };
-    if (mduiEl && msg.content) {
+    this.messagesListEl.appendChild(msgEl);
+
+    // Setup action listener on <a-mdui> ONCE
+    const mduiEl = msgEl.querySelector('a-mdui') as HTMLElement & { content: string; markdownPadding: () => void };
+    if (mduiEl) {
       if (typeof mduiEl.markdownPadding === 'function') {
         mduiEl.markdownPadding();
       }
-      mduiEl.innerHTML = msg.content;
-
-      // Listen for interactive action events dispatched by A-MDUI controls
       mduiEl.addEventListener('action', ((e: CustomEvent) => {
         const detail = e.detail || {};
         const act = detail.action || 'submit';
         const st = detail.state || {};
-        // Dispatch autonomous turn back to LLM agent!
         this.sendTurn('', { action: act, state: st });
       }) as EventListener);
     }
 
-    // Hook up copy button
-    el.querySelector('.btn-copy-msg')?.addEventListener('click', () => {
+    // Setup copy button ONCE
+    msgEl.querySelector('.btn-copy-msg')?.addEventListener('click', () => {
       navigator.clipboard.writeText(msg.content);
-      const btn = el.querySelector('.btn-copy-msg') as HTMLElement;
+      const btn = msgEl.querySelector('.btn-copy-msg') as HTMLElement;
       if (btn) {
         const oldText = btn.textContent;
         btn.textContent = '✓ Copied';
@@ -962,17 +950,54 @@ Generated screen responding to: **"${userText}"**
       }
     });
 
-    // Hook up UI/Raw toggle
-    el.querySelectorAll('.btn-mode').forEach(b => {
+    // Setup UI/Raw toggle ONCE
+    msgEl.querySelectorAll('.btn-mode').forEach(b => {
       b.addEventListener('click', (e) => {
         const target = e.currentTarget as HTMLElement;
         const mode = target.getAttribute('data-mode') as 'ui' | 'raw';
         if (mode && mode !== msg.displayMode) {
           msg.displayMode = mode;
-          this.updateMessageDOM(msg);
+          msgEl.querySelectorAll('.btn-mode').forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-mode') === mode));
+          const uiContainer = msgEl.querySelector('.msg-ui-container') as HTMLElement;
+          const rawContainer = msgEl.querySelector('.msg-raw-container') as HTMLElement;
+          if (uiContainer && rawContainer) {
+            uiContainer.style.display = mode === 'ui' ? '' : 'none';
+            rawContainer.style.display = mode === 'raw' ? '' : 'none';
+          }
         }
       });
     });
+
+    if (content) {
+      this.updateMessageDOM(msg);
+    }
+
+    this.scrollToBottom();
+    return msg;
+  }
+
+  private updateMessageDOM(msg: ChatMessage) {
+    const el = document.getElementById(`chat-msg-${msg.id}`);
+    if (!el) return;
+
+    // Update telemetry badge
+    const telemetryBadge = el.querySelector('.telemetry-badge') as HTMLElement;
+    if (telemetryBadge) {
+      telemetryBadge.textContent = msg.telemetry;
+      telemetryBadge.style.display = msg.telemetry ? '' : 'none';
+    }
+
+    // Update Raw pre/code block
+    const codeEl = el.querySelector('.msg-raw-container code');
+    if (codeEl) {
+      codeEl.textContent = msg.content;
+    }
+
+    // Update UI element content
+    const mduiEl = el.querySelector('a-mdui') as HTMLElement & { content: string };
+    if (mduiEl && (mduiEl.content !== msg.content)) {
+      mduiEl.content = msg.content;
+    }
   }
 
   private updateStreamingUI(streaming: boolean) {
