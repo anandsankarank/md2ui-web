@@ -125,4 +125,20 @@ describe('Adaptive Content-Weighted Table & Dynamic Type Feasibility', () => {
     // With 28px padding and 9.65 visible chars, 9.65 >= 8 -> FEASIBLE!
     expect(isTableFeasibleHorizontally(320, weights, charWidthPx, 28, 8)).toBe(true);
   });
+
+  it('prevents prose columns from starving narrow columns using P70 and damping', () => {
+    const headers = ['Protocol Feature', 'Markup Syntax', 'Universal Behavior Across Renderers'];
+    const rows = [
+      ['In-Document State & Binding', '@key(val)', 'Declares reactive state directly in markdown; consumes silently and binds to interpolations, conditionals, and forms with zero host code.'],
+      ['Data Interpolation', '{{ customer | Guest }}', 'Inline variable evaluation with format filters (currency, percent, relativeTime, arithmetic).'],
+      ['Reactive Conditionals', '::: card if: @isVip', 'Mounts, transitions, and unmounts views dynamically as the bound boolean/expression updates.'],
+    ];
+
+    const result = computeColumnWeights(headers, rows);
+    // Col 0 should receive at least 18% width even with long prose in Col 2
+    expect(result.weights[0]).toBeGreaterThanOrEqual(0.18);
+    // Col 0 should be feasible horizontally at 650px container width
+    const isFeasible = isTableFeasibleHorizontally(650, result.weights, 8.0, 16, 10);
+    expect(isFeasible).toBe(true);
+  });
 });

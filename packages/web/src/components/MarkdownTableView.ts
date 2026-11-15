@@ -28,41 +28,49 @@ function stripMarkdownFormatting(text: string): string {
 }
 
 /**
- * Calculates statistical Mode length for each column and derives proportional weights.
- * Applies binning with bucket size 4 and minimum character safety floor.
+ * Calculates statistical 70th-percentile (P70) length for each column and derives proportional weights.
+ * Applies a prose wrapping damping curve for columns exceeding 40 characters so multi-line prose
+ * wraps naturally without starving adjacent columns.
  */
 export function computeColumnWeights(headers: string[], rows: string[][]): ColumnMetricResult {
   const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
-  const columnModes: number[] = [];
-  const BIN_SIZE = 4;
+  const columnMetrics: number[] = [];
   const MIN_CHAR_FLOOR = 8;
+  const PROSE_WRAP_CAP = 40;
 
   for (let c = 0; c < colCount; c++) {
     const headerLen = stripMarkdownFormatting(headers[c] || '').length;
-    const bins = new Map<number, number>();
+    const lengths: number[] = [];
 
     for (let r = 0; r < rows.length; r++) {
-      const cellLen = stripMarkdownFormatting(rows[r]?.[c] || '').length;
-      const bin = Math.floor(cellLen / BIN_SIZE) * BIN_SIZE;
-      bins.set(bin, (bins.get(bin) || 0) + 1);
+      const cellText = stripMarkdownFormatting(rows[r]?.[c] || '');
+      if (cellText.length > 0) {
+        lengths.push(cellText.length);
+      }
     }
 
-    let maxCount = 0;
-    let modeVal = headerLen;
-    bins.forEach((count, bin) => {
-      if (count > maxCount) {
-        maxCount = count;
-        modeVal = bin + BIN_SIZE / 2;
-      }
-    });
+    // Calculate 70th Percentile (P70)
+    let p70 = headerLen;
+    if (lengths.length > 0) {
+      lengths.sort((a, b) => a - b);
+      const p70Index = Math.min(Math.floor(lengths.length * 0.70), lengths.length - 1);
+      p70 = lengths[p70Index];
+    }
 
-    const effectiveMetric = Math.max(headerLen, modeVal, MIN_CHAR_FLOOR);
-    columnModes.push(effectiveMetric);
+    let effectiveMetric = Math.max(headerLen, p70, MIN_CHAR_FLOOR);
+
+    // Prose wrapping damping: long sentences wrap across multiple lines in a table,
+    // so compress metrics beyond PROSE_WRAP_CAP to avoid starving other columns.
+    if (effectiveMetric > PROSE_WRAP_CAP) {
+      effectiveMetric = PROSE_WRAP_CAP + Math.sqrt(effectiveMetric - PROSE_WRAP_CAP) * 2;
+    }
+
+    columnMetrics.push(effectiveMetric);
   }
 
-  const total = columnModes.reduce((acc, m) => acc + m, 0) || 1;
-  const weights = columnModes.map((m) => m / total);
-  return { weights, columnModes };
+  const total = columnMetrics.reduce((acc, m) => acc + m, 0) || 1;
+  const weights = columnMetrics.map((m) => m / total);
+  return { weights, columnModes: columnMetrics };
 }
 
 /**
