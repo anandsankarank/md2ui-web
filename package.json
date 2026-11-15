@@ -3,16 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "packages/*",
-    "apps/*"
+    "packages/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present && npm run build:bundle",
+    "build": "tsc -b && npm run build:bundle",
     "build:bundle": "esbuild packages/web/src/bundle.ts --bundle --minify --format=iife --global-name=AMarkdownUI --outfile=dist/a-mdui.bundle.js",
-    "build:demo": "vite build apps/demo",
-    "preview": "vite preview apps/demo",
     "test": "vitest run",
-    "dev": "vite apps/demo",
     "typecheck": "tsc -b"
   },
   "devDependencies": {
