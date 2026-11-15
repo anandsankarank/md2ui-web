@@ -230,13 +230,36 @@ export class MarkdownTableView {
 
     // Responsive container-aware observer: dynamically measures Dynamic Type character width
     // and determines horizontal feasibility based on the 10-character single-line threshold.
+    // Employs layout state caching, width threshold de-jittering, and hysteresis to prevent
+    // layout thrashing and scrolling flicker on mobile browsers.
+    let currentLayout: 'horizontal' | 'compact' | null = null;
+    let lastWidth = -1;
+    let cachedCharWidth = 0;
+    let cachedPadding = 0;
+
     const updateLayout = () => {
       const availableWidth = wrapper.clientWidth;
       if (availableWidth <= 0) return;
 
-      const sampleCell = (wrapper.querySelector('td') as HTMLElement) || (wrapper.querySelector('th') as HTMLElement) || wrapper;
-      const { charWidthPx, cellPaddingPx } = measureDynamicTypeMetrics(sampleCell);
-      const isFeasible = isTableFeasibleHorizontally(availableWidth, weights, charWidthPx, cellPaddingPx);
+      // Skip negligible sub-pixel or micro-dimension changes (< 3px) common during mobile scrolling
+      if (lastWidth > 0 && Math.abs(availableWidth - lastWidth) < 3) return;
+      lastWidth = availableWidth;
+
+      if (cachedCharWidth <= 0) {
+        const sampleCell = (wrapper.querySelector('td') as HTMLElement) || (wrapper.querySelector('th') as HTMLElement) || wrapper;
+        const metrics = measureDynamicTypeMetrics(sampleCell);
+        cachedCharWidth = metrics.charWidthPx;
+        cachedPadding = metrics.cellPaddingPx;
+      }
+
+      // Hysteresis buffer (8px) prevents layout oscillation/chattering near boundary
+      const buffer = currentLayout === 'horizontal' ? 8 : 0;
+      const isFeasible = isTableFeasibleHorizontally(availableWidth + buffer, weights, cachedCharWidth, cachedPadding);
+
+      const targetLayout = isFeasible ? 'horizontal' : 'compact';
+      if (targetLayout === currentLayout) return; // Prevent redundant DOM mutations during scroll
+
+      currentLayout = targetLayout;
 
       if (isFeasible) {
         wrapper.classList.remove('mdui-table-compact');
@@ -253,17 +276,23 @@ export class MarkdownTableView {
     };
 
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => {
-        updateLayout();
+      const ro = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (entry) {
+          const width = entry.contentRect.width;
+          if (width > 0 && (lastWidth <= 0 || Math.abs(width - lastWidth) >= 3)) {
+            updateLayout();
+          }
+        }
       });
       ro.observe(wrapper);
     }
 
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', updateLayout, { passive: true });
       window.addEventListener('orientationchange', () => {
-        setTimeout(updateLayout, 60);
-        setTimeout(updateLayout, 200);
+        cachedCharWidth = 0; // Invalidate font metrics on rotation
+        lastWidth = -1;
+        setTimeout(updateLayout, 80);
       }, { passive: true });
     }
 
