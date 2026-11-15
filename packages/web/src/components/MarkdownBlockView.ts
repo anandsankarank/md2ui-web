@@ -21,6 +21,21 @@ import { MarkdownChartView } from './MarkdownChartView.js';
 import { MarkdownCarouselView } from './MarkdownCarouselView.js';
 import { MarkdownCustomStyleRegistry } from '../custom/MarkdownCustomStyleRegistry.js';
 
+function isSafeUrl(url?: string): boolean {
+  if (!url) return false;
+  const lower = url.trim().toLowerCase();
+  if (lower === '#' || lower === '' || lower === 'about:blank') return false;
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('vbscript:') ||
+    lower.startsWith('data:text/html') ||
+    lower.startsWith('file:')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export interface RenderBlockOptions {
   block: ParsedBlock;
   state: Record<string, unknown>;
@@ -661,11 +676,15 @@ export class MarkdownBlockView {
             frag.appendChild(btn);
           } else {
             const a = document.createElement('a');
-            a.href = span.url || '#';
-            a.textContent = span.content;
-            if (!span.url || span.url === '#' || span.url.startsWith('javascript:')) {
+            const rawUrl = span.url || '';
+            if (isSafeUrl(rawUrl)) {
+              a.href = rawUrl;
+            } else {
+              a.href = '#';
+              a.setAttribute('aria-disabled', 'true');
               a.addEventListener('click', (e) => e.preventDefault());
             }
+            a.textContent = span.content;
             frag.appendChild(a);
           }
           break;

@@ -132,4 +132,45 @@ describe('SYNTAX.md §Images & Media Specification Tests', () => {
     expect((el.querySelector('.mdui-audio-artwork') as HTMLImageElement)?.src).toBe('https://example.com/art.jpg');
     expect(el.querySelector('audio')).not.toBeNull();
   });
+
+  it('Security: Sanitizes dangerous javascript: links and poster URLs', () => {
+    // 1. Link with uppercase or lowercase javascript:
+    const linkMd = 'Click [here](JAVASCRIPT:alert(1)) to view';
+    const linkBlocks = parser.parseToBlocks(linkMd);
+    const linkEl = MarkdownBlockView.renderBlock({
+      block: linkBlocks[0],
+      state: {},
+      onStateChange: () => {},
+      onAction: () => {},
+      theme: defaultTheme
+    });
+    const anchor = linkEl.querySelector('a') as HTMLAnchorElement;
+    expect(anchor).not.toBeNull();
+    expect(anchor.getAttribute('href')).toBe('#');
+    expect(anchor.getAttribute('aria-disabled')).toBe('true');
+
+    // 2. Video with unsafe javascript: poster
+    const videoMd = '![video: "Exploit"](https://example.com/video.mp4){poster:"javascript:alert(1)"}';
+    const videoBlocks = parser.parseToBlocks(videoMd);
+    const videoEl = MarkdownBlockView.renderBlock({
+      block: videoBlocks[0],
+      state: {},
+      onStateChange: () => {},
+      onAction: () => {},
+      theme: defaultTheme
+    }) as HTMLVideoElement;
+    expect(videoEl.getAttribute('poster')).toBeNull();
+
+    // 3. Audio with unsafe data:text/html poster
+    const audioMd = '![audio: "Podcast"](https://example.com/pod.mp3){poster:"data:text/html,<script>alert(1)</script>"}';
+    const audioBlocks = parser.parseToBlocks(audioMd);
+    const audioEl = MarkdownBlockView.renderBlock({
+      block: audioBlocks[0],
+      state: {},
+      onStateChange: () => {},
+      onAction: () => {},
+      theme: defaultTheme
+    });
+    expect(audioEl.querySelector('.mdui-audio-artwork')).toBeNull();
+  });
 });

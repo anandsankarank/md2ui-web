@@ -19,7 +19,7 @@ export class MarkdownMediaView {
       video.className = `mdui-video ${customClass || ''}`.trim();
       video.src = url;
       video.controls = attrs.controls !== 'false';
-      if (attrs.poster) video.poster = attrs.poster;
+      if (attrs.poster && isSafeMediaUrl(attrs.poster)) video.poster = attrs.poster;
       if (attrs.autoplay === 'true') video.autoplay = true;
       if (attrs.loop === 'true') video.loop = true;
       if (attrs.muted === 'true') video.muted = true;
@@ -41,10 +41,11 @@ export class MarkdownMediaView {
         const card = document.createElement('div');
         card.className = `mdui-audio-card ${customClass || ''}`.trim();
 
-        if (attrs.poster) {
+        const safePoster = attrs.poster && isSafeMediaUrl(attrs.poster) ? attrs.poster : '';
+        if (safePoster) {
           const artwork = document.createElement('img');
           artwork.className = 'mdui-audio-artwork';
-          artwork.src = attrs.poster;
+          artwork.src = safePoster;
           artwork.alt = audioTitle || 'Audio artwork';
           artwork.loading = 'lazy';
           card.appendChild(artwork);
