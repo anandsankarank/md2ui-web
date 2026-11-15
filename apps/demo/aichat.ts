@@ -1067,38 +1067,11 @@ Generated screen responding to: **"${userText}"**
     msgEl.className = 'aichat-msg-row msg-user';
     msgEl.id = `chat-msg-${id}`;
 
-    if (isAction && actionPayload) {
-      const statePairs = Object.entries(actionPayload.state || {})
-        .filter(([k, v]) => !k.startsWith('_') && v !== undefined && v !== null && String(v).trim() !== '');
-
-      const stateChipsHtml = statePairs.length > 0
-        ? `<div class="action-state-chips">
-            ${statePairs.map(([k, v]) => `
-              <span class="action-state-chip">
-                <span class="chip-key">${this.escapeHtml(k)}:</span>
-                <span class="chip-val">${this.escapeHtml(String(v))}</span>
-              </span>
-            `).join('')}
-          </div>`
-        : '';
-
-      msgEl.innerHTML = `
-        <div class="user-msg-bubble action-bubble">
-          <div class="action-bubble-badge">
-            <span class="action-icon">⚡</span>
-            <span class="action-title">ACTION: ${this.escapeHtml(actionPayload.action)}</span>
-          </div>
-          <div class="msg-text action-intent-text">${this.escapeHtml(text)}</div>
-          ${stateChipsHtml}
-        </div>
-      `;
-    } else {
-      msgEl.innerHTML = `
-        <div class="user-msg-bubble">
-          <div class="msg-text">${this.escapeHtml(text)}</div>
-        </div>
-      `;
-    }
+    msgEl.innerHTML = `
+      <div class="user-msg-bubble">
+        <div class="msg-text">${this.escapeHtml(text)}</div>
+      </div>
+    `;
 
     this.messagesListEl.appendChild(msgEl);
     this.scrollToLatestUnread(true);
