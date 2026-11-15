@@ -68,16 +68,27 @@ export function computeColumnWeights(headers: string[], rows: string[][]): Colum
 /**
  * Measures dynamic character width and cell padding in real-time, responding
  * to Dynamic Type, browser zoom, and root font scaling.
+ * Supports configurable single-line character thresholds via CSS property `--mdui-table-min-chars`
+ * or HTML attribute `table-min-chars` / `data-table-min-chars`.
  */
-export function measureDynamicTypeMetrics(sampleCell: HTMLElement): { charWidthPx: number; cellPaddingPx: number } {
+export function measureDynamicTypeMetrics(sampleCell: HTMLElement): { charWidthPx: number; cellPaddingPx: number; minChars: number } {
   if (typeof window === 'undefined') {
-    return { charWidthPx: 8, cellPaddingPx: 20 };
+    return { charWidthPx: 8, cellPaddingPx: 16, minChars: 10 };
   }
 
   const style = window.getComputedStyle(sampleCell);
-  const paddingLeft = parseFloat(style.paddingLeft) || 10;
-  const paddingRight = parseFloat(style.paddingRight) || 10;
+  const paddingLeft = parseFloat(style.paddingLeft) || 8;
+  const paddingRight = parseFloat(style.paddingRight) || 8;
   const cellPaddingPx = paddingLeft + paddingRight;
+
+  // Configurable min single-line chars threshold:
+  // 1. CSS Custom property: --mdui-table-min-chars: 8
+  // 2. HTML attribute on parent container or a-mdui: table-min-chars="8" or data-table-min-chars="8"
+  // 3. Fallback default: 10
+  const cssMinChars = parseFloat(style.getPropertyValue('--mdui-table-min-chars'));
+  const hostEl = sampleCell.closest('a-mdui') || sampleCell.closest('[table-min-chars]') || sampleCell.closest('[data-table-min-chars]');
+  const attrMinChars = hostEl ? parseFloat(hostEl.getAttribute('table-min-chars') || hostEl.getAttribute('data-table-min-chars') || '') : NaN;
+  const minChars = !isNaN(cssMinChars) && cssMinChars > 0 ? cssMinChars : (!isNaN(attrMinChars) && attrMinChars > 0 ? attrMinChars : 10);
 
   let charWidthPx = (parseFloat(style.fontSize) || 13) * 0.6;
   try {
@@ -95,19 +106,20 @@ export function measureDynamicTypeMetrics(sampleCell: HTMLElement): { charWidthP
     // Canvas fallback
   }
 
-  return { charWidthPx, cellPaddingPx };
+  return { charWidthPx, cellPaddingPx, minChars };
 }
 
 /**
  * Feasibility Check:
  * Returns true if and only if EVERY column has enough allocated width to display
- * at least 10 characters on a single line without wrapping.
+ * at least `minSingleLineChars` (configurable, default 10) on a single line without wrapping.
  */
 export function isTableFeasibleHorizontally(
   availableWidth: number,
   weights: number[],
   charWidthPx: number,
-  cellPaddingPx: number
+  cellPaddingPx: number,
+  minSingleLineChars: number = 10
 ): boolean {
   if (availableWidth <= 0 || weights.length === 0) return true;
 
@@ -116,8 +128,8 @@ export function isTableFeasibleHorizontally(
     const usableWidth = allocatedColWidth - cellPaddingPx;
     const visibleChars = usableWidth / charWidthPx;
 
-    // If ANY column has fewer than 10 single-line characters:
-    if (visibleChars < 10) {
+    // If ANY column has fewer than required single-line characters:
+    if (visibleChars < minSingleLineChars) {
       return false; // Not feasible horizontally -> reflow to vertical
     }
   }
@@ -236,6 +248,7 @@ export class MarkdownTableView {
     let lastWidth = -1;
     let cachedCharWidth = 0;
     let cachedPadding = 0;
+    let cachedMinChars = 10;
 
     const updateLayout = () => {
       const availableWidth = wrapper.clientWidth;
@@ -250,11 +263,12 @@ export class MarkdownTableView {
         const metrics = measureDynamicTypeMetrics(sampleCell);
         cachedCharWidth = metrics.charWidthPx;
         cachedPadding = metrics.cellPaddingPx;
+        cachedMinChars = metrics.minChars;
       }
 
       // Hysteresis buffer (8px) prevents layout oscillation/chattering near boundary
       const buffer = currentLayout === 'horizontal' ? 8 : 0;
-      const isFeasible = isTableFeasibleHorizontally(availableWidth + buffer, weights, cachedCharWidth, cachedPadding);
+      const isFeasible = isTableFeasibleHorizontally(availableWidth + buffer, weights, cachedCharWidth, cachedPadding, cachedMinChars);
 
       const targetLayout = isFeasible ? 'horizontal' : 'compact';
       if (targetLayout === currentLayout) return; // Prevent redundant DOM mutations during scroll

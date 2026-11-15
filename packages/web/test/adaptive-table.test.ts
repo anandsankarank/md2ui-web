@@ -99,4 +99,30 @@ describe('Adaptive Content-Weighted Table & Dynamic Type Feasibility', () => {
     expect(colgroup).not.toBeNull();
     expect(colgroup?.querySelectorAll('col')).toHaveLength(2);
   });
+
+  it('supports configurable single-line character thresholds and cell padding', () => {
+    // 2-column asymmetric table (e.g. Approach [34.1%] vs Description [65.9%])
+    const weights = [0.3409, 0.6591];
+    const charWidthPx = 8.4;
+    const availableWidth = 334; // iPhone portrait inside card container
+
+    // Under default 14px padding (28px total) and default 10-char threshold:
+    // Col 0 allocated = 334 * 0.3409 = 113.86px
+    // Usable = 113.86 - 28 = 85.86px
+    // Visible chars = 85.86 / 8.4 = 10.22 chars -> borderline
+    // At availableWidth = 320px (iPhone SE or safe-area):
+    // Col 0 allocated = 320 * 0.3409 = 109.08px
+    // Usable = 109.08 - 28 = 81.08px
+    // Visible chars = 81.08 / 8.4 = 9.65 chars < 10 -> false (reflows to card)
+    expect(isTableFeasibleHorizontally(320, weights, charWidthPx, 28, 10)).toBe(false);
+
+    // Option 3: With mobile-optimized cell padding (8px left + 8px right = 16px total):
+    // Usable = 109.08 - 16 = 93.08px
+    // Visible chars = 93.08 / 8.4 = 11.08 chars >= 10 -> FEASIBLE!
+    expect(isTableFeasibleHorizontally(320, weights, charWidthPx, 16, 10)).toBe(true);
+
+    // Configurable threshold override: if consuming app sets minChars = 8:
+    // With 28px padding and 9.65 visible chars, 9.65 >= 8 -> FEASIBLE!
+    expect(isTableFeasibleHorizontally(320, weights, charWidthPx, 28, 8)).toBe(true);
+  });
 });
