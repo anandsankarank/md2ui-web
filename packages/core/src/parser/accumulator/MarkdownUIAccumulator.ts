@@ -43,6 +43,8 @@ export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
           if (condBlock.currentCase) {
             if (tag.attributes.after) condBlock.currentCase.after = tag.attributes.after;
             if (tag.attributes.announce) condBlock.currentCase.announce = tag.attributes.announce;
+          } else if (tag.attributes.announce) {
+            condBlock.announce = tag.attributes.announce;
           }
           break;
         }
@@ -85,6 +87,7 @@ export class MarkdownUIAccumulator implements MarkdownSAXParserDelegate {
       isOpen: tag.attributes?.open === 'true',
       isSwitch: tag.attributes?.isSwitch === true || tag.attributes?.isSwitch === 'true',
       switchVariable: tag.attributes?.switchVariable,
+      announce: tag.attributes?.announce,
       switchCases: [],
       attributes: tag.attributes,
       children: [],

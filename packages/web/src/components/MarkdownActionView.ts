@@ -127,6 +127,23 @@ export class MarkdownActionView {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
 
+      const announcement = action.attributes?.announce || action.attributes?.accessibility;
+      if (announcement && typeof document !== 'undefined') {
+        const text = TemplateInterpolator.interpolate(announcement, handlers.state || {});
+        let srEl = document.getElementById('amdui-live-announcer');
+        if (!srEl) {
+          srEl = document.createElement('div');
+          srEl.id = 'amdui-live-announcer';
+          srEl.setAttribute('style', 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;');
+          srEl.setAttribute('aria-live', 'polite');
+          srEl.setAttribute('aria-atomic', 'true');
+          document.body.appendChild(srEl);
+        }
+        setTimeout(() => {
+          if (srEl) srEl.textContent = text;
+        }, 10);
+      }
+
       // Check confirm dialog attribute
       if (action.attributes?.confirm) {
         if (!window.confirm(action.attributes.confirm)) {

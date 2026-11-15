@@ -83,7 +83,16 @@ export class ConditionalHandler implements MarkdownLineHandler {
         }
 
         const isSwitch = content.startsWith('switch ') || content.startsWith('switch:');
-        const condition = isSwitch ? content.replace(/^switch:?\s*/, '').trim() : content;
+        let condition = isSwitch ? content.replace(/^switch:?\s*/, '').trim() : content;
+        let inlineAnnounce: string | undefined;
+
+        if (!isSwitch) {
+          const bracketMatch = condition.match(/\[(?:announce|accessibility):\s*["']?([^"'\],]+)["']?\]/i);
+          if (bracketMatch) {
+            inlineAnnounce = bracketMatch[1].trim();
+            condition = condition.replace(/\[(?:announce|accessibility):\s*["']?[^"'\],]+["']?\]/i, '').trim();
+          }
+        }
 
         this.conditionalStack.push({
           condition,
@@ -94,7 +103,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
         context.emitTag({
           name: 'conditional',
           isStart: true,
-          attributes: { condition, isSwitch, switchVariable: isSwitch ? condition : undefined }
+          attributes: { condition, isSwitch, switchVariable: isSwitch ? condition : undefined, announce: inlineAnnounce }
         });
         return true;
       }
@@ -104,6 +113,21 @@ export class ConditionalHandler implements MarkdownLineHandler {
     if (this.conditionalStack.length > 0) {
       const top = this.conditionalStack[this.conditionalStack.length - 1];
       const branchTrimmed = trimmed.startsWith('|||') ? trimmed.slice(3).trim() : trimmed;
+
+      // Binary condition: announce: "..." or accessibility: "..."
+      if (!top.isSwitch && /^(?:announce|accessibility):\s*/i.test(branchTrimmed)) {
+        const rawAnnounce = branchTrimmed.replace(/^(?:announce|accessibility):\s*/i, '').trim();
+        const announceVal = rawAnnounce.replace(/^['"]|['"]$/g, '');
+        context.emitTag({
+          name: 'conditional',
+          isStart: true,
+          attributes: {
+            isBranchAttr: true,
+            announce: announceVal
+          }
+        });
+        return true;
+      }
 
       // Switch: ignore/consume `---` separator lines after case frontmatter
       if (top.isSwitch && branchTrimmed === '---') {

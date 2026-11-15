@@ -47,8 +47,7 @@ export class MarkdownConditionalView {
 
         if (matchedCase.announce) {
           const announcedText = TemplateInterpolator.interpolate(matchedCase.announce, state);
-          container.setAttribute('aria-live', 'polite');
-          container.setAttribute('data-announced', announcedText);
+          this.dispatchAnnouncement(container, announcedText);
         }
 
         const caseBlocks = renderCaseChildren ? renderCaseChildren(matchedCase.children) : [];
@@ -106,6 +105,10 @@ export class MarkdownConditionalView {
     }
 
     if (isVisible) {
+      if (block.announce) {
+        const announcedText = TemplateInterpolator.interpolate(block.announce, state);
+        this.dispatchAnnouncement(container, announcedText);
+      }
       const children = renderChildren();
       for (const child of children) {
         container.appendChild(child);
@@ -120,5 +123,26 @@ export class MarkdownConditionalView {
     }
 
     return container;
+  }
+
+  private static dispatchAnnouncement(container: HTMLElement, text: string): void {
+    container.setAttribute('aria-live', 'polite');
+    container.setAttribute('aria-atomic', 'true');
+    container.setAttribute('data-announced', text);
+
+    if (typeof document !== 'undefined') {
+      let srEl = document.getElementById('amdui-live-announcer');
+      if (!srEl) {
+        srEl = document.createElement('div');
+        srEl.id = 'amdui-live-announcer';
+        srEl.setAttribute('style', 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;');
+        srEl.setAttribute('aria-live', 'polite');
+        srEl.setAttribute('aria-atomic', 'true');
+        document.body.appendChild(srEl);
+      }
+      setTimeout(() => {
+        if (srEl) srEl.textContent = text;
+      }, 10);
+    }
   }
 }

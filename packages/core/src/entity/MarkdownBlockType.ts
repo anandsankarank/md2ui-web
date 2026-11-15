@@ -77,6 +77,7 @@ export interface ParsedBlock {
   isOpen?: boolean;
   isSwitch?: boolean;
   switchVariable?: string;
+  announce?: string;
   switchCases?: SwitchCaseBranch[];
   currentCase?: SwitchCaseBranch;
 }
