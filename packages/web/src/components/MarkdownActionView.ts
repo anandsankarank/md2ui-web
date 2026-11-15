@@ -127,7 +127,7 @@ export class MarkdownActionView {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
 
-      const announcement = action.attributes?.announce || action.attributes?.accessibility;
+      const announcement = action.attributes?.announce;
       if (announcement && typeof document !== 'undefined') {
         const text = TemplateInterpolator.interpolate(announcement, handlers.state || {});
         let srEl = document.getElementById('amdui-live-announcer');

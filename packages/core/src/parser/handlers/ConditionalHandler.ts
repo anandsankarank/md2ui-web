@@ -87,10 +87,10 @@ export class ConditionalHandler implements MarkdownLineHandler {
         let inlineAnnounce: string | undefined;
 
         if (!isSwitch) {
-          const bracketMatch = condition.match(/\[(?:announce|accessibility):\s*["']?([^"'\],]+)["']?\]/i);
+          const bracketMatch = condition.match(/\[announce:\s*["']?([^"'\],]+)["']?\]/i);
           if (bracketMatch) {
             inlineAnnounce = bracketMatch[1].trim();
-            condition = condition.replace(/\[(?:announce|accessibility):\s*["']?[^"'\],]+["']?\]/i, '').trim();
+            condition = condition.replace(/\[announce:\s*["']?[^"'\],]+["']?\]/i, '').trim();
           }
         }
 
@@ -114,9 +114,9 @@ export class ConditionalHandler implements MarkdownLineHandler {
       const top = this.conditionalStack[this.conditionalStack.length - 1];
       const branchTrimmed = trimmed.startsWith('|||') ? trimmed.slice(3).trim() : trimmed;
 
-      // Binary condition: announce: "..." or accessibility: "..."
-      if (!top.isSwitch && /^(?:announce|accessibility):\s*/i.test(branchTrimmed)) {
-        const rawAnnounce = branchTrimmed.replace(/^(?:announce|accessibility):\s*/i, '').trim();
+      // Binary condition: announce: "..."
+      if (!top.isSwitch && /^announce:\s*/i.test(branchTrimmed)) {
+        const rawAnnounce = branchTrimmed.replace(/^announce:\s*/i, '').trim();
         const announceVal = rawAnnounce.replace(/^['"]|['"]$/g, '');
         context.emitTag({
           name: 'conditional',
