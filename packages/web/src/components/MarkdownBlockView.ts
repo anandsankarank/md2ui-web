@@ -746,14 +746,24 @@ export class MarkdownBlockView {
 
   private static copyToClipboardFallback(text: string): void {
     if (typeof document === 'undefined') return;
+    const scrollY = window.scrollY || document.documentElement?.scrollTop || document.body?.scrollTop || 0;
+    const scrollX = window.scrollX || document.documentElement?.scrollLeft || document.body?.scrollLeft || 0;
     const textArea = document.createElement('textarea');
     textArea.value = text;
+    textArea.setAttribute('readonly', '');
     textArea.style.position = 'fixed';
-    textArea.style.top = '0';
-    textArea.style.left = '0';
-    textArea.style.opacity = '0';
+    textArea.style.top = `${scrollY}px`;
+    textArea.style.left = `${scrollX}px`;
+    textArea.style.width = '1px';
+    textArea.style.height = '1px';
+    textArea.style.padding = '0';
+    textArea.style.border = 'none';
+    textArea.style.outline = 'none';
+    textArea.style.background = 'transparent';
+    textArea.style.opacity = '0.01';
+    textArea.style.pointerEvents = 'none';
     document.body.appendChild(textArea);
-    textArea.focus();
+    textArea.focus({ preventScroll: true });
     textArea.select();
     try {
       document.execCommand('copy');
@@ -761,5 +771,8 @@ export class MarkdownBlockView {
       // Ignored
     }
     document.body.removeChild(textArea);
+    if (typeof window !== 'undefined' && (window.scrollY !== scrollY || window.scrollX !== scrollX)) {
+      window.scrollTo(scrollX, scrollY);
+    }
   }
 }
