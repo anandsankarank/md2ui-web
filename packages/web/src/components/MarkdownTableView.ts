@@ -234,7 +234,7 @@ export class MarkdownTableView {
       const availableWidth = wrapper.clientWidth;
       if (availableWidth <= 0) return;
 
-      const sampleCell = (wrapper.querySelector('th, td') as HTMLElement) || wrapper;
+      const sampleCell = (wrapper.querySelector('td') as HTMLElement) || (wrapper.querySelector('th') as HTMLElement) || wrapper;
       const { charWidthPx, cellPaddingPx } = measureDynamicTypeMetrics(sampleCell);
       const isFeasible = isTableFeasibleHorizontally(availableWidth, weights, charWidthPx, cellPaddingPx);
 
@@ -257,6 +257,14 @@ export class MarkdownTableView {
         updateLayout();
       });
       ro.observe(wrapper);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', updateLayout, { passive: true });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(updateLayout, 60);
+        setTimeout(updateLayout, 200);
+      }, { passive: true });
     }
 
     if (typeof requestAnimationFrame !== 'undefined') {
