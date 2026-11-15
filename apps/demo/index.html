@@ -58,9 +58,20 @@
             <option value="sample">🛰️ Broadband Store (Sample.mdui)</option>
             <option value="examples">🧭 Case Studies Hub (Examples.mdui)</option>
             <option value="showcase">🚀 Master Feature Showcase (Showcase.mdui)</option>
+            <option value="aichat">🤖 AI Agent Chat Studio (Live LLM)</option>
           </select>
         </div>
       </div>
+    </div>
+
+    <!-- Top Primary App Navigation Tabs -->
+    <div class="app-mode-tabs" role="tablist">
+      <button type="button" class="app-tab-btn active" data-app-mode="showcase" title="Interactive Document Showcase & Editor">
+        <span class="tab-icon">📑</span> Showcase Workbench
+      </button>
+      <button type="button" class="app-tab-btn" data-app-mode="aichat" title="Live LLM Multi-Turn Generative UI Agent">
+        <span class="tab-icon">🤖</span> AI Chat Studio
+      </button>
     </div>
 
     <!-- Center View Mode Segmented Controls -->
@@ -178,6 +189,9 @@
       </div>
     </section>
   </main>
+
+  <!-- Live AI Chat Studio Screen -->
+  <main class="aichat-container" id="aichat-container" style="display: none;"></main>
 
   <!-- Slide-Over Brand Studio Customizer Drawer -->
   <aside class="studio-drawer" id="studio-drawer">

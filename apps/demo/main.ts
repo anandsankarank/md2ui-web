@@ -15,6 +15,9 @@ import '../../packages/web/src/styles/tokens.css';
 import '../../packages/web/src/styles/adaptive.css';
 import '../../packages/web/src/styles/components.css';
 
+// Import AI Chat Studio
+import { AIChatStudio } from './aichat.js';
+
 // Import all 8 .mdui showcase files via Vite ?raw
 import albumSampleMdui from './mdui/AlbumSample.mdui?raw';
 import chartsMdui from './mdui/Charts.mdui?raw';
@@ -230,9 +233,48 @@ const btnClearEvents = document.getElementById('btn-clear-events') as HTMLButton
 
 // Toolbar Elements
 const workbench = document.getElementById('workbench') as HTMLElement;
+const aichatContainer = document.getElementById('aichat-container') as HTMLElement;
+const viewModeToolbar = document.querySelector('.view-mode-toolbar') as HTMLElement;
+const appTabBtns = document.querySelectorAll('.app-tab-btn');
 const viewModeBtns = document.querySelectorAll('.btn-view-mode');
 const themePresetSelect = document.getElementById('theme-preset-select') as HTMLSelectElement;
 const brandColorPicker = document.getElementById('brand-color-picker') as HTMLInputElement;
+
+// Initialize AI Chat Studio
+let aiChatStudioInstance: AIChatStudio | null = null;
+if (aichatContainer) {
+  aiChatStudioInstance = new AIChatStudio(aichatContainer);
+}
+
+function setAppMode(mode: 'showcase' | 'aichat') {
+  appTabBtns.forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-app-mode') === mode);
+  });
+
+  if (mode === 'showcase') {
+    workbench.style.display = '';
+    if (aichatContainer) aichatContainer.style.display = 'none';
+    if (viewModeToolbar) viewModeToolbar.style.display = '';
+    docSelect.value = currentDocKey;
+  } else {
+    workbench.style.display = 'none';
+    if (aichatContainer) aichatContainer.style.display = 'flex';
+    if (viewModeToolbar) viewModeToolbar.style.display = 'none';
+    docSelect.value = 'aichat';
+  }
+}
+
+appTabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const mode = btn.getAttribute('data-app-mode') as 'showcase' | 'aichat';
+    setAppMode(mode);
+    if (mode === 'aichat') {
+      showToast('Switched to Live AI Agent Chat Studio');
+    } else {
+      showToast(`Loaded ${SHOWCASES[currentDocKey]?.filename}`);
+    }
+  });
+});
 
 // Brand Studio Drawer
 const studioDrawer = document.getElementById('studio-drawer') as HTMLElement;
@@ -331,6 +373,12 @@ function showToast(message: string, duration = 3000) {
 
 // Event Listeners: Document Switcher
 docSelect.addEventListener('change', () => {
+  if (docSelect.value === 'aichat') {
+    setAppMode('aichat');
+    showToast('Switched to Live AI Agent Chat Studio');
+    return;
+  }
+  setAppMode('showcase');
   loadDocument(docSelect.value);
   showToast(`Loaded ${SHOWCASES[docSelect.value]?.filename}`);
 });
