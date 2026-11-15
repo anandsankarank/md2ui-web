@@ -119,6 +119,7 @@ export interface ChatMessage {
   telemetry: string;
   state: Record<string, unknown>;
   timestamp: string;
+  isRead?: boolean;
 }
 
 export class AIChatStudio {
@@ -128,6 +129,8 @@ export class AIChatStudio {
   private modelName: string = LLM_PROVIDERS.simulated.defaultModel;
   private isStreaming: boolean = false;
   private messageCounter: number = 0;
+  private unreadObserver: IntersectionObserver | null = null;
+  private unreadTimers: Map<string, number> = new Map();
 
   // DOM Elements
   private messagesListEl!: HTMLElement;
@@ -136,6 +139,7 @@ export class AIChatStudio {
   private providerSelectEl!: HTMLSelectElement;
   private modelInputEl!: HTMLInputElement;
   private configModalEl!: HTMLElement;
+  private btnFirstUnreadEl!: HTMLButtonElement;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -214,8 +218,14 @@ export class AIChatStudio {
         </div>
 
         <!-- Chat Stream Scroll View -->
-        <div class="aichat-messages-viewport" id="aichat-messages-viewport">
-          <div class="aichat-messages-stream" id="aichat-messages-stream"></div>
+        <div class="aichat-viewport-wrapper">
+          <div class="aichat-messages-viewport" id="aichat-messages-viewport">
+            <div class="aichat-messages-stream" id="aichat-messages-stream"></div>
+          </div>
+          <button type="button" id="aichat-btn-first-unread" class="btn-first-unread" style="display: none;" title="Scroll to first unread message">
+            <span class="unread-icon">↑</span>
+            <span>First Unread</span>
+          </button>
         </div>
 
         <!-- Composer Bar -->
@@ -295,6 +305,7 @@ export class AIChatStudio {
     this.providerSelectEl = this.container.querySelector('#aichat-provider-select') as HTMLSelectElement;
     this.modelInputEl = this.container.querySelector('#aichat-model-input') as HTMLInputElement;
     this.configModalEl = this.container.querySelector('#aichat-config-modal') as HTMLElement;
+    this.btnFirstUnreadEl = this.container.querySelector('#aichat-btn-first-unread') as HTMLButtonElement;
   }
 
   private bindEvents() {
@@ -332,9 +343,19 @@ export class AIChatStudio {
       if (confirm('Clear chat history?')) {
         this.messages = [];
         this.messagesListEl.innerHTML = '';
+        this.unreadTimers.forEach(t => clearTimeout(t));
+        this.unreadTimers.clear();
         this.initDefaultWelcome();
+        this.updateUnreadButtonVisibility();
       }
     });
+
+    // First unread scroll button
+    this.btnFirstUnreadEl?.addEventListener('click', () => {
+      this.scrollToLatestUnread(false);
+    });
+
+    this.setupUnreadObserver();
 
     // Starter chips
     this.container.querySelectorAll('.starter-chip').forEach(btn => {
@@ -419,6 +440,47 @@ export class AIChatStudio {
     this.configModalEl.style.display = 'flex';
   }
 
+  private setupUnreadObserver() {
+    const viewport = this.container.querySelector('#aichat-messages-viewport') as HTMLElement;
+    if (!viewport || typeof IntersectionObserver === 'undefined') return;
+
+    this.unreadObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const msgId = entry.target.getAttribute('data-msg-id');
+        if (!msgId) continue;
+
+        if (entry.isIntersecting) {
+          if (!this.unreadTimers.has(msgId)) {
+            const timer = window.setTimeout(() => {
+              const msg = this.messages.find(m => m.id === msgId);
+              if (msg && !msg.isRead) {
+                msg.isRead = true;
+                this.updateUnreadButtonVisibility();
+              }
+              this.unreadTimers.delete(msgId);
+            }, 2500);
+            this.unreadTimers.set(msgId, timer);
+          }
+        } else {
+          const timer = this.unreadTimers.get(msgId);
+          if (timer) {
+            window.clearTimeout(timer);
+            this.unreadTimers.delete(msgId);
+          }
+        }
+      }
+    }, {
+      root: viewport,
+      threshold: 0.1,
+    });
+  }
+
+  private updateUnreadButtonVisibility() {
+    if (!this.btnFirstUnreadEl) return;
+    const hasUnread = this.messages.some(m => !m.isUser && !m.isRead);
+    this.btnFirstUnreadEl.style.display = hasUnread ? 'inline-flex' : 'none';
+  }
+
   private initDefaultWelcome() {
     const welcomeMdui = `::: card
 ### 🤖 Welcome to A-MDUI AI Agent Studio
@@ -430,7 +492,9 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
 - **Try starter prompts** or type any UI workflow request below.
 :::`;
 
-    this.appendAssistantMessage(welcomeMdui, '108 tok · 425 B');
+    const msg = this.appendAssistantMessage(welcomeMdui, '108 tok · 425 B');
+    msg.isRead = true;
+    this.updateUnreadButtonVisibility();
   }
 
   private submitComposer() {
@@ -470,7 +534,9 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
           const tok = Math.max(1, Math.floor(accumulated.length / 4));
           assistantMsg.telemetry = `${tok} tok · ${new TextEncoder().encode(accumulated).length} B`;
           this.updateMessageDOM(assistantMsg);
-          this.scrollToBottom();
+          if (i === 0 || i % 8 === 0 || i === lines.length - 1) {
+            this.scrollToLatestUnread(false);
+          }
           await new Promise(r => setTimeout(r, 18));
         }
         finalContent = accumulated;
@@ -480,7 +546,7 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
           const tok = Math.max(1, Math.floor(partial.length / 4));
           assistantMsg.telemetry = `Streaming · ${tok} tok · ${new TextEncoder().encode(partial).length} B`;
           this.updateMessageDOM(assistantMsg);
-          this.scrollToBottom();
+          this.scrollToLatestUnread(false);
         });
       }
 
@@ -489,8 +555,10 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
       const bytes = new TextEncoder().encode(finalContent).length;
       assistantMsg.content = finalContent;
       assistantMsg.telemetry = `✓ ${tok} tok · ${bytes} B · ⚡ ${elapsed}ms`;
+      assistantMsg.isRead = false;
       this.updateMessageDOM(assistantMsg);
-      this.scrollToBottom();
+      this.updateUnreadButtonVisibility();
+      this.scrollToLatestUnread(false);
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : String(err);
       assistantMsg.content = `::: callout [type: error]
@@ -498,8 +566,10 @@ I am an autonomous generative UI assistant powered by the **A-MarkdownUI Protoco
 ${errMsg}
 :::`;
       assistantMsg.telemetry = 'Error';
+      assistantMsg.isRead = false;
       this.updateMessageDOM(assistantMsg);
-      this.scrollToBottom();
+      this.updateUnreadButtonVisibility();
+      this.scrollToLatestUnread(false);
     } finally {
       this.isStreaming = false;
       this.updateStreamingUI(false);
@@ -866,7 +936,7 @@ Generated screen responding to: **"${userText}"**
     }
 
     this.messagesListEl.appendChild(msgEl);
-    this.scrollToBottom();
+    this.scrollToLatestUnread(true);
     return msg;
   }
 
@@ -879,13 +949,15 @@ Generated screen responding to: **"${userText}"**
       displayMode: 'ui',
       telemetry,
       state: {},
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isRead: false
     };
     this.messages.push(msg);
 
     const msgEl = document.createElement('div');
     msgEl.className = 'aichat-msg-row msg-assistant';
     msgEl.id = `chat-msg-${id}`;
+    msgEl.setAttribute('data-msg-id', id);
 
     const provider = LLM_PROVIDERS[this.activeProviderId] || LLM_PROVIDERS.simulated;
 
@@ -972,7 +1044,12 @@ Generated screen responding to: **"${userText}"**
       this.updateMessageDOM(msg);
     }
 
-    this.scrollToBottom();
+    if (this.unreadObserver) {
+      this.unreadObserver.observe(msgEl);
+    }
+    this.updateUnreadButtonVisibility();
+
+    this.scrollToLatestUnread(false);
     return msg;
   }
 
@@ -1007,11 +1084,33 @@ Generated screen responding to: **"${userText}"**
       : '<span class="send-label">Send</span>';
   }
 
-  private scrollToBottom() {
+  public scrollToLatestUnread(forceBottom: boolean = false) {
     const viewport = this.container.querySelector('#aichat-messages-viewport') as HTMLElement;
-    if (viewport) {
-      viewport.scrollTop = viewport.scrollHeight;
+    if (!viewport) return;
+
+    if (!forceBottom) {
+      const firstUnread = this.messages.find(m => !m.isUser && !m.isRead);
+      if (firstUnread) {
+        const el = document.getElementById(`chat-msg-${firstUnread.id}`);
+        if (el) {
+          const viewportRect = viewport.getBoundingClientRect();
+          const elRect = el.getBoundingClientRect();
+          const targetScrollTop = viewport.scrollTop + (elRect.top - viewportRect.top) - 16;
+          viewport.scrollTo({
+            top: Math.max(0, targetScrollTop),
+            behavior: 'smooth'
+          });
+          this.updateUnreadButtonVisibility();
+          return;
+        }
+      }
     }
+
+    viewport.scrollTo({
+      top: viewport.scrollHeight,
+      behavior: 'smooth'
+    });
+    this.updateUnreadButtonVisibility();
   }
 
   private escapeHtml(str: string): string {
