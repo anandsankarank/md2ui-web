@@ -708,7 +708,13 @@ export class MarkdownView extends HTMLElement {
       ? action.trigger.triggers
       : [action.trigger];
 
-    for (const tr of allTriggers) {
+    // Run state mutations (set, toggle) first so submit / custom events dispatch with updated state
+    const sortedTriggers = [
+      ...allTriggers.filter(t => t.type === 'set' || t.type === 'toggle'),
+      ...allTriggers.filter(t => t.type !== 'set' && t.type !== 'toggle')
+    ];
+
+    for (const tr of sortedTriggers) {
       if (tr.type === 'submit') {
         let scopedFields: string[] | undefined;
         if (action.attributes?.variables) {
@@ -985,11 +991,12 @@ export class MarkdownView extends HTMLElement {
 
     if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
       const rawStr = trimmed.slice(1, -1);
-      return rawStr.replace(/\$\{?([a-zA-Z0-9_.$@]+)\}?/g, (_, varName) => {
+      const replaced = rawStr.replace(/\$\{?([a-zA-Z0-9_.$@]+)\}?/g, (_, varName) => {
         const cleanVar = varName.replace(/^[$@]/, '');
         const val = this._values[cleanVar];
         return val !== undefined ? String(val) : '';
       });
+      return TemplateInterpolator.interpolate(replaced, this._values);
     }
 
     if (!isNaN(Number(trimmed)) && trimmed !== '') {
