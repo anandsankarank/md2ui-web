@@ -206,6 +206,8 @@ export class MarkdownView extends HTMLElement {
 
     if (this.hasAttribute('content')) {
       this._content = this.getAttribute('content') || '';
+    } else if (!this._content && this.textContent && this.textContent.trim()) {
+      this._content = this.textContent.trim();
     }
 
     if (this.hasAttribute('src')) {
