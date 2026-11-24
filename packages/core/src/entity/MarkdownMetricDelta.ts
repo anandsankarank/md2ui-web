@@ -41,9 +41,50 @@ export class MarkdownMetricDeltaParser {
     if (tokens.length === 0) return null;
 
     let delta = tokens[0];
-    if (delta.startsWith('.') || delta.startsWith('#') || delta.includes(':')) {
+    let isStatusBadge = false;
+    let badgeClass = '';
+
+    if (delta.startsWith('.')) {
+      badgeClass = delta.slice(1).toLowerCase();
+      const recognized = ['success', 'destructive', 'danger', 'warning', 'info', 'primary', 'neutral', 'good', 'bad'];
+      if (recognized.includes(badgeClass)) {
+        isStatusBadge = true;
+      } else {
+        return null;
+      }
+    } else if (delta.startsWith('#') || delta.includes(':')) {
       // It's a CSS class, hex color, or key:value style attribute, not a delta value
       return null;
+    }
+
+    if (isStatusBadge) {
+      let badgeStyle: 'success' | 'destructive' | 'neutral' | 'warning' | 'info' = 'neutral';
+      let sentiment: 'positive' | 'negative' | 'neutral' = 'neutral';
+      if (badgeClass === 'success' || badgeClass === 'good') {
+        badgeStyle = 'success';
+        sentiment = 'positive';
+      } else if (badgeClass === 'destructive' || badgeClass === 'danger' || badgeClass === 'bad') {
+        badgeStyle = 'destructive';
+        sentiment = 'negative';
+      } else if (badgeClass === 'warning') {
+        badgeStyle = 'warning';
+        sentiment = 'neutral';
+      } else if (badgeClass === 'info' || badgeClass === 'primary') {
+        badgeStyle = 'info';
+        sentiment = 'neutral';
+      }
+
+      const deltaLabel = tokens[1] || badgeClass;
+
+      return {
+        numeral,
+        delta: deltaLabel,
+        arrow: '' as any,
+        sentiment,
+        badgeStyle,
+        period,
+        level
+      };
     }
 
     const modifiers = tokens.slice(1).map(t => t.toLowerCase());

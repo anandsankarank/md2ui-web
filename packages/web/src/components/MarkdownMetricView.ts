@@ -28,7 +28,7 @@ export class MarkdownMetricView {
     const deltaText = TemplateInterpolator.interpolate(metric.delta, state);
     const pill = document.createElement('span');
     pill.className = `mdui-metric-pill mdui-metric-pill-${metric.badgeStyle}`;
-    pill.textContent = `${metric.arrow} ${deltaText}`;
+    pill.textContent = metric.arrow ? `${metric.arrow} ${deltaText}`.trim() : deltaText;
 
     header.appendChild(numeral);
     header.appendChild(pill);

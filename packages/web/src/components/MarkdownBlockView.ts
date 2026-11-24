@@ -86,7 +86,8 @@ export class MarkdownBlockView {
         const heading = document.createElement(`h${level}`);
         const headingKey = `heading${level}` as MarkdownElementKind;
         const customHeadingClass = classNames[headingKey] || classNames.heading;
-        heading.className = `mdui-heading mdui-h${level} ${customHeadingClass || ''}`.trim();
+        const inlineClass = block.attributes?.customClass ? String(block.attributes.customClass) : '';
+        heading.className = `mdui-heading mdui-h${level} ${customHeadingClass || ''} ${inlineClass}`.trim();
         heading.appendChild(this.renderSpans(block.spans, state, actionHandler));
         return heading;
       }

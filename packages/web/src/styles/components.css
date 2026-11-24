@@ -779,6 +779,19 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   border: 1px solid var(--mdui-color-success-border, #a7f3d0);
 }
 
+.mdui-metric-pill-warning {
+  background-color: var(--mdui-color-warning-bg, #fffbeb);
+  color: var(--mdui-color-warning-text, #92400e);
+  border: 1px solid var(--mdui-color-warning-border, #fde68a);
+}
+
+.mdui-metric-pill-info,
+.mdui-metric-pill-primary {
+  background-color: var(--mdui-color-info-bg, #f0f9ff);
+  color: var(--mdui-color-info-text, #0369a1);
+  border: 1px solid var(--mdui-color-info-border, #bae6fd);
+}
+
 .mdui-metric-pill-destructive {
   background-color: #fef2f2;
   color: #991b1b;
@@ -790,6 +803,11 @@ body.theme-dark .mdui-root .mdui-toggle-switch,
   color: #64748b;
   border: 1px solid #e2e8f0;
 }
+
+.success { color: var(--mdui-color-success-text, #10b981) !important; }
+.primary { color: var(--mdui-color-primary, #3b82f6) !important; }
+.warning { color: var(--mdui-color-warning-text, #f59e0b) !important; }
+.destructive { color: var(--mdui-color-destructive, #ef4444) !important; }
 
 .mdui-metric-period {
   font-size: 0.85rem;

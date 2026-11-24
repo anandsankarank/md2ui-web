@@ -51,19 +51,26 @@ export class HeaderHandler implements MarkdownLineHandler {
     const match = trimmed.match(/^(#{1,6})\s+(.*)$/);
     if (match) {
       const level = match[1].length;
-      const text = match[2];
+      let text = match[2];
+      let customClass: string | undefined;
+
+      const classMatch = text.match(/^(.*?)\s*\{(?:\.([a-zA-Z0-9_-]+)|class=["']?([^"']+)["']?)\}\s*$/);
+      if (classMatch) {
+        text = classMatch[1].trim();
+        customClass = classMatch[2] || classMatch[3];
+      }
 
       context.emitTag({
         name: 'heading',
         isStart: true,
         text,
-        attributes: { level }
+        attributes: { level, ...(customClass ? { customClass } : {}) }
       });
       context.emitTag({
         name: 'heading',
         isStart: false,
         text,
-        attributes: { level }
+        attributes: { level, ...(customClass ? { customClass } : {}) }
       });
       return true;
     }
