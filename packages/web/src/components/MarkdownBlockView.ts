@@ -88,6 +88,11 @@ export class MarkdownBlockView {
         const customHeadingClass = classNames[headingKey] || classNames.heading;
         const inlineClass = block.attributes?.customClass ? String(block.attributes.customClass) : '';
         heading.className = `mdui-heading mdui-h${level} ${customHeadingClass || ''} ${inlineClass}`.trim();
+        const rawText = block.spans ? block.spans.map(s => s.text || '').join(' ').trim() : '';
+        if (rawText) {
+          const slug = rawText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          if (slug) heading.id = slug;
+        }
         heading.appendChild(this.renderSpans(block.spans, state, actionHandler));
         return heading;
       }
