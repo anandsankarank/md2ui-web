@@ -437,4 +437,101 @@ export class MarkdownSAXParser {
 
     return diagnostics;
   }
+
+  /**
+   * Resilient streaming helper: scans partial markdown text and automatically
+   * appends missing closing fences (:::, |||, ~~~, ^^^, >>>, !!!, ???, ```)
+   * so that in-flight streaming LLM output can be parsed into a valid AST on every frame.
+   */
+  static balanceStreamingFences(markdown: string): string {
+    if (!markdown || !markdown.trim()) return markdown;
+    const lines = markdown.split(/\r?\n/);
+
+    let groupDepth = 0;
+    let conditionalDepth = 0;
+    let loopDepth = 0;
+    let accordionDepth = 0;
+    let inCode = false;
+    let inAction = false;
+    let inInput = false;
+    let inPanel = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+
+      if (line.startsWith('```')) {
+        inCode = !inCode;
+        continue;
+      }
+      if (inCode) continue;
+
+      if (line.startsWith(':::')) {
+        if (line === ':::') {
+          if (groupDepth > 0) groupDepth--;
+        } else if (!line.includes('|') && !/^:::\s*spacer\b/i.test(line)) {
+          groupDepth++;
+        }
+      } else if (line.startsWith('|||')) {
+        if (line === '|||') {
+          if (conditionalDepth > 0) conditionalDepth--;
+        } else {
+          conditionalDepth++;
+        }
+      } else if (line.startsWith('~~~')) {
+        if (line === '~~~') {
+          if (loopDepth > 0) loopDepth--;
+        } else {
+          loopDepth++;
+        }
+      } else if (line.startsWith('>>>')) {
+        if (line === '>>>') {
+          inPanel = false;
+        } else {
+          inPanel = true;
+        }
+      } else if (line.startsWith('^^^')) {
+        if (line === '^^^') {
+          if (accordionDepth > 0) accordionDepth--;
+        } else {
+          accordionDepth++;
+        }
+      } else if (line.startsWith('!!!')) {
+        if (line === '!!!') {
+          inAction = false;
+        } else {
+          inAction = true;
+        }
+      } else if (line.startsWith('???')) {
+        if (line === '???') {
+          inInput = false;
+        } else if (!line.includes('"') && !line.includes("'") && !line.includes('=')) {
+          inInput = true;
+        }
+      }
+    }
+
+    let suffix = '';
+    if (inCode) suffix += '\n```';
+    if (inInput) suffix += '\n???';
+    if (inAction) suffix += '\n!!!';
+    if (inPanel) suffix += '\n>>>';
+    while (accordionDepth > 0) {
+      suffix += '\n^^^';
+      accordionDepth--;
+    }
+    while (loopDepth > 0) {
+      suffix += '\n~~~';
+      loopDepth--;
+    }
+    while (conditionalDepth > 0) {
+      suffix += '\n|||';
+      conditionalDepth--;
+    }
+    while (groupDepth > 0) {
+      suffix += '\n:::';
+      groupDepth--;
+    }
+
+    return suffix ? markdown + suffix : markdown;
+  }
 }

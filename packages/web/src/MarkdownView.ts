@@ -62,6 +62,65 @@ export class MarkdownView extends HTMLElement {
     }
   }
 
+  private _streamRafId: number | null = null;
+
+  /**
+   * Appends an incremental token chunk during streaming.
+   * Progressively parses and updates the DOM at 60fps with automatic fence balancing.
+   */
+  public appendStreamChunk(chunk: string): void {
+    this._content = (this._content || '') + chunk;
+    this.scheduleStreamRender();
+  }
+
+  /**
+   * Sets the current cumulative streaming content buffer.
+   */
+  public setStreamContent(partialMarkdown: string): void {
+    this._content = partialMarkdown;
+    this.scheduleStreamRender();
+  }
+
+  /**
+   * Concludes active streaming and renders the complete, finalized document.
+   */
+  public endStream(finalMarkdown?: string): void {
+    if (this._streamRafId !== null) {
+      if (typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(this._streamRafId);
+      }
+      this._streamRafId = null;
+    }
+    if (finalMarkdown !== undefined) {
+      this._content = finalMarkdown;
+    }
+    this.reparseAndRender();
+  }
+
+  private scheduleStreamRender(): void {
+    if (this._streamRafId !== null) return;
+    const raf = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame : (fn: Function) => setTimeout(fn, 16);
+    this._streamRafId = raf(() => {
+      this._streamRafId = null;
+      if (!this._content) return;
+      const balanced = MarkdownSAXParser.balanceStreamingFences(this._content);
+      this.parser.setVariables(this._values);
+      this.cachedBlocks = this.parser.parseToBlocks(balanced);
+      this.render();
+    }) as any;
+  }
+
+  private handleWindowStreamMessage = (e: MessageEvent) => {
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'a-mdui:stream-chunk' && typeof e.data.chunk === 'string') {
+      this.appendStreamChunk(e.data.chunk);
+    } else if (e.data.type === 'a-mdui:stream-content' && typeof e.data.content === 'string') {
+      this.setStreamContent(e.data.content);
+    } else if (e.data.type === 'a-mdui:stream-end') {
+      this.endStream(typeof e.data.content === 'string' ? e.data.content : undefined);
+    }
+  };
+
   get values(): Record<string, unknown> {
     return { ...this._values };
   }
@@ -191,6 +250,9 @@ export class MarkdownView extends HTMLElement {
     this.addEventListener('touchstart', this.onTouchStart, { passive: true });
     this.addEventListener('touchend', this.onTouchEnd, { passive: true });
     this.addEventListener('touchcancel', this.onTouchEnd, { passive: true });
+    if (typeof window !== 'undefined') {
+      window.addEventListener('message', this.handleWindowStreamMessage);
+    }
     applyTheme(this, this._theme);
     if (!this.hasAttribute('data-mdui-theme') && this._theme.name) {
       this.setAttribute('data-mdui-theme', this._theme.name);
@@ -221,6 +283,15 @@ export class MarkdownView extends HTMLElement {
     this.removeEventListener('touchstart', this.onTouchStart);
     this.removeEventListener('touchend', this.onTouchEnd);
     this.removeEventListener('touchcancel', this.onTouchEnd);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('message', this.handleWindowStreamMessage);
+    }
+    if (this._streamRafId !== null) {
+      if (typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(this._streamRafId);
+      }
+      this._streamRafId = null;
+    }
     this.clearTimers();
     this.layout.detach();
   }
