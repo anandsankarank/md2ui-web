@@ -159,13 +159,24 @@ describe('MarkdownSAXParser & @a-mdui/core', () => {
   });
 
   it('parses custom style spans and inline formatting', () => {
-    const md = 'Hello **bold** and *italic* and {red}red text{} and {.title,blue}large blue text{}!';
+    const md = 'Hello **bold** and *italic* and {red}red text{} and {.title,blue}large blue text{} and {.title2}section heading{}!';
     const blocks = parser.parseToBlocks(md);
     expect(blocks.length).toBe(1);
     expect(blocks[0].spans?.some(s => s.type === 'bold')).toBe(true);
     expect(blocks[0].spans?.some(s => s.type === 'italic')).toBe(true);
     expect(blocks[0].spans?.some(s => s.type === 'customStyle' && s.colorName === 'red')).toBe(true);
     expect(blocks[0].spans?.some(s => s.type === 'customStyle' && s.fontStyle === 'title' && s.colorName === 'blue')).toBe(true);
+    expect(blocks[0].spans?.some(s => s.type === 'customStyle' && s.fontStyle === 'title2')).toBe(true);
+  });
+
+  it('rejects hardcoded hex/rgb/hsl color literals in inline custom style spans', () => {
+    const md = '{#38bdf8}hex{} {rgb(255,0,0)}rgb{} {hsl(120,50%,50%)}hsl{} {.title2, #38bdf8}mixed{}';
+    const blocks = parser.parseToBlocks(md);
+    const customSpans = blocks[0].spans?.filter(s => s.type === 'customStyle') ?? [];
+    // Pure hex/rgb/hsl spans are not treated as styled spans; mixed keeps only .title2 and drops #hex
+    expect(customSpans.length).toBe(1);
+    expect(customSpans[0].fontStyle).toBe('title2');
+    expect(customSpans[0].colorName).toBeUndefined();
   });
 
   it('parses strict pipe tables', () => {

@@ -19,6 +19,7 @@ import { MarkdownSkeletonView } from './MarkdownSkeletonView.js';
 import { MarkdownMediaView } from './MarkdownMediaView.js';
 import { MarkdownChartView } from './MarkdownChartView.js';
 import { MarkdownCarouselView } from './MarkdownCarouselView.js';
+import { MarkdownInlineView } from './MarkdownInlineView.js';
 import { MarkdownCustomStyleRegistry } from '../custom/MarkdownCustomStyleRegistry.js';
 
 function isSafeUrl(url?: string): boolean {
@@ -724,42 +725,7 @@ export class MarkdownBlockView {
   }
 
   private static applySpanStyle(spanEl: HTMLElement, span: InlineSpan): void {
-    if (span.fontStyle) {
-      const tokens = span.fontStyle.split(/\s+/).filter(Boolean);
-      for (const token of tokens) {
-        const lower = token.toLowerCase();
-        spanEl.classList.add(`mdui-font-${lower}`);
-        if (lower === 'title') {
-          spanEl.style.fontSize = '1.5rem';
-          spanEl.style.fontWeight = '700';
-        } else if (lower === 'headline') {
-          spanEl.style.fontSize = '1.125rem';
-          spanEl.style.fontWeight = '600';
-        } else if (lower === 'subheadline') {
-          spanEl.style.fontSize = '0.875rem';
-        } else if (lower === 'footnote') {
-          spanEl.style.fontSize = '0.8rem';
-        } else if (lower === 'caption') {
-          spanEl.style.fontSize = '0.75rem';
-        } else if (lower === 'bold') {
-          spanEl.style.fontWeight = '700';
-        } else if (lower === 'semibold') {
-          spanEl.style.fontWeight = '600';
-        } else if (lower === 'italic') {
-          spanEl.style.fontStyle = 'italic';
-        }
-      }
-    }
-
-    if (span.colorName && !span.colorName.startsWith('#')) {
-      const token = span.colorName.toLowerCase();
-      spanEl.style.color = `var(--mdui-color-${token}, ${span.colorName})`;
-    }
-
-    if (span.bgColor && !span.bgColor.startsWith('#')) {
-      const token = span.bgColor.toLowerCase();
-      spanEl.style.backgroundColor = `var(--mdui-color-${token}-bg, var(--mdui-color-${token}, ${span.bgColor}))`;
-    }
+    MarkdownInlineView.applySpanStyle(spanEl, span);
   }
 
   private static copyToClipboardFallback(text: string): void {

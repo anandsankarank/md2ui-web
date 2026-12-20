@@ -291,6 +291,37 @@ style: primary
       document.body.removeChild(view);
     });
   });
+
+  it('renders full inline typography scale including .title2, .largeTitle, .title3, .callout, .caption2', () => {
+    const parser = new MarkdownSAXParser();
+    const md = '{.largeTitle}Hero{} {.title2} how to do it {} {.title3}Sub{} {.callout}Callout{} {.caption2}Tiny{}';
+    const blocks = parser.parseToBlocks(md);
+
+    const container = document.createElement('div');
+    for (const block of blocks) {
+      container.appendChild(
+        MarkdownBlockView.renderBlock({
+          block,
+          state: {},
+          onStateChange: () => {},
+          onAction: () => {}
+        })
+      );
+    }
+
+    const title2El = container.querySelector('.mdui-font-title2') as HTMLElement;
+    expect(title2El).not.toBeNull();
+    expect(title2El.style.fontSize).toContain('1.25rem');
+    expect(title2El.style.fontWeight).toContain('600');
+
+    const largeTitleEl = container.querySelector('.mdui-font-largetitle') as HTMLElement;
+    expect(largeTitleEl).not.toBeNull();
+    expect(largeTitleEl.style.fontSize).toContain('2rem');
+
+    const caption2El = container.querySelector('.mdui-font-caption2') as HTMLElement;
+    expect(caption2El).not.toBeNull();
+    expect(caption2El.style.fontSize).toContain('0.6875rem');
+  });
 });
 
 

@@ -136,40 +136,89 @@ export class MarkdownInlineView {
     return this.renderSpans(spans, state);
   }
 
-  private static applySpanStyle(spanEl: HTMLElement, span: InlineSpan): void {
+  static applySpanStyle(spanEl: HTMLElement, span: InlineSpan): void {
     if (span.fontStyle) {
       const tokens = span.fontStyle.split(/\s+/).filter(Boolean);
       for (const token of tokens) {
         const lower = token.toLowerCase();
         spanEl.classList.add(`mdui-font-${lower}`);
-        if (lower === 'title') {
-          spanEl.style.fontSize = '1.5rem';
-          spanEl.style.fontWeight = '700';
-        } else if (lower === 'headline') {
-          spanEl.style.fontSize = '1.125rem';
-          spanEl.style.fontWeight = '600';
-        } else if (lower === 'subheadline') {
-          spanEl.style.fontSize = '0.875rem';
-        } else if (lower === 'footnote') {
-          spanEl.style.fontSize = '0.8rem';
-        } else if (lower === 'caption') {
-          spanEl.style.fontSize = '0.75rem';
-        } else if (lower === 'bold') {
-          spanEl.style.fontWeight = '700';
-        } else if (lower === 'semibold') {
-          spanEl.style.fontWeight = '600';
-        } else if (lower === 'italic') {
-          spanEl.style.fontStyle = 'italic';
+        switch (lower) {
+          case 'largetitle':
+            spanEl.style.fontSize = 'var(--mdui-font-size-largetitle, 2rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-bold, 700)';
+            break;
+          case 'title':
+            spanEl.style.fontSize = 'var(--mdui-font-size-title, 1.5rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-bold, 700)';
+            break;
+          case 'title2':
+            spanEl.style.fontSize = 'var(--mdui-font-size-title2, 1.25rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-semibold, 600)';
+            break;
+          case 'title3':
+            spanEl.style.fontSize = 'var(--mdui-font-size-title3, 1.125rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-semibold, 600)';
+            break;
+          case 'headline':
+            spanEl.style.fontSize = 'var(--mdui-font-size-headline, 1.125rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-semibold, 600)';
+            break;
+          case 'subheadline':
+            spanEl.style.fontSize = 'var(--mdui-font-size-subheadline, 0.875rem)';
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-medium, 500)';
+            break;
+          case 'body':
+            spanEl.style.fontSize = 'var(--mdui-font-size-body, 1rem)';
+            break;
+          case 'callout':
+            spanEl.style.fontSize = 'var(--mdui-font-size-callout, 0.9375rem)';
+            break;
+          case 'footnote':
+            spanEl.style.fontSize = 'var(--mdui-font-size-footnote, 0.8rem)';
+            break;
+          case 'caption':
+            spanEl.style.fontSize = 'var(--mdui-font-size-caption, 0.75rem)';
+            break;
+          case 'caption2':
+            spanEl.style.fontSize = 'var(--mdui-font-size-caption2, 0.6875rem)';
+            break;
+          case 'bold':
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-bold, 700)';
+            break;
+          case 'semibold':
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-semibold, 600)';
+            break;
+          case 'medium':
+            spanEl.style.fontWeight = 'var(--mdui-font-weight-medium, 500)';
+            break;
+          case 'light':
+            spanEl.style.fontWeight = '300';
+            break;
+          case 'italic':
+            spanEl.style.fontStyle = 'italic';
+            break;
+          case 'underline':
+            spanEl.style.textDecoration = 'underline';
+            break;
+          case 'strikethrough':
+          case 'strike':
+            spanEl.style.textDecoration = 'line-through';
+            break;
+          case 'monospaced':
+          case 'monospace':
+          case 'code':
+            spanEl.style.fontFamily = 'var(--mdui-font-mono, monospace)';
+            break;
         }
       }
     }
 
-    if (span.colorName && !span.colorName.startsWith('#')) {
+    if (span.colorName && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(span.colorName)) {
       const token = span.colorName.toLowerCase();
       spanEl.style.color = `var(--mdui-color-${token}, ${span.colorName})`;
     }
 
-    if (span.bgColor && !span.bgColor.startsWith('#')) {
+    if (span.bgColor && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(span.bgColor)) {
       const token = span.bgColor.toLowerCase();
       spanEl.style.backgroundColor = `var(--mdui-color-${token}-bg, var(--mdui-color-${token}, ${span.bgColor}))`;
     }

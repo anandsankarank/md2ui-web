@@ -57,21 +57,31 @@ export class MarkdownInlineHandler {
           let colorName: string | undefined;
           let bgColor: string | undefined;
 
+          const isSemanticToken = (val: string): boolean => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(val);
+
           const parseStyleParts = (styleSpec: string) => {
             const parts = styleSpec.split(',').map(s => s.trim());
             const fontStyles: string[] = fontStyle ? [fontStyle] : [];
             for (const part of parts) {
               if (part.startsWith('.')) {
-                fontStyles.push(part.slice(1));
+                const fontToken = part.slice(1).trim();
+                if (isSemanticToken(fontToken)) {
+                  fontStyles.push(fontToken);
+                }
               } else if (part.toLowerCase().startsWith('bg:')) {
                 const bg = part.slice(3).trim();
-                // As per specification, only semantic/palette color references are allowed (no hardcoded #hex/rgb)
-                if (!bg.startsWith('#') && !bg.startsWith('rgb') && !bg.startsWith('hsl')) {
+                // Only semantic/palette color references are allowed (no hardcoded #hex/rgb/hsl)
+                if (isSemanticToken(bg)) {
                   bgColor = bg;
                 }
+              } else if (part.toLowerCase().startsWith('color:')) {
+                const col = part.slice(6).trim();
+                if (isSemanticToken(col)) {
+                  colorName = col;
+                }
               } else if (part.length > 0) {
-                // As per specification, only semantic/palette color references are allowed (no hardcoded #hex/rgb)
-                if (!part.startsWith('#') && !part.startsWith('rgb') && !part.startsWith('hsl')) {
+                // Only semantic/palette color references are allowed (no hardcoded #hex/rgb/hsl)
+                if (isSemanticToken(part)) {
                   colorName = part;
                 }
               }
@@ -99,9 +109,9 @@ export class MarkdownInlineHandler {
               parseStyleParts(styleSpec);
               expr = pipeSegments.slice(0, 3).join('|');
             } else {
-              // Form 3: Legacy colon suffix: {{status:.bold,red}} or {{monthlyRate||currency:.headline,teal}} or {{userName|Guest:.bold,accent}}
+              // Form 3: Legacy colon suffix: {{status:.bold,red}} or {{monthlyRate||currency:.headline,teal}} or {{userName|Guest:.title2,accent}}
               const lastSeg = pipeSegments[pipeSegments.length - 1];
-              const colonMatch = lastSeg.match(/:(\.[a-zA-Z]+|bg:[a-zA-Z]+|[a-zA-Z]+)(?:,\s*(\.[a-zA-Z]+|bg:[a-zA-Z]+|[a-zA-Z]+))*$/);
+              const colonMatch = lastSeg.match(/:(\.[a-zA-Z][a-zA-Z0-9_-]*|(?:bg|color):[a-zA-Z][a-zA-Z0-9_-]*|[a-zA-Z][a-zA-Z0-9_-]*)(?:,\s*(\.[a-zA-Z][a-zA-Z0-9_-]*|(?:bg|color):[a-zA-Z][a-zA-Z0-9_-]*|[a-zA-Z][a-zA-Z0-9_-]*))*$/);
               if (colonMatch) {
                 const styleSpec = lastSeg.slice(colonMatch.index! + 1);
                 parseStyleParts(styleSpec);
@@ -123,40 +133,46 @@ export class MarkdownInlineHandler {
         }
       }
 
-      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title}text{}
+      // 4. Custom Style Spans: {.fontStyle,colorName}text{} or {red}text{} or {.title2}text{}
       if (text[i] === '{' && text[i + 1] !== '{' && text[i + 1] !== '}') {
         const closeBrace = text.indexOf('}', i + 1);
         if (closeBrace !== -1) {
           const spec = text.slice(i + 1, closeBrace);
-          // Only if spec looks like a style (.font, bg:color, color, or comma) - hardcoded hex disallowed
+          const isSemanticToken = (val: string): boolean => /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(val);
+          // Only if spec looks like a style (.font, bg:color, color:name, color, or comma) - hardcoded hex/rgb/hsl disallowed
           const isStyleSpec =
             spec.startsWith('.') ||
             spec.toLowerCase().startsWith('bg:') ||
+            spec.toLowerCase().startsWith('color:') ||
             spec.includes(',') ||
-            /^[a-zA-Z]+$/.test(spec);
+            isSemanticToken(spec);
           if (isStyleSpec) {
             const closingTag = text.indexOf('{}', closeBrace + 1);
             if (closingTag !== -1) {
-              flushBuffer();
-              const innerText = text.slice(closeBrace + 1, closingTag);
-              const children = this.parse(innerText);
-
+              const parts = spec.split(',').map(s => s.trim());
+              const fontStyles: string[] = [];
               let fontStyle: string | undefined;
               let colorName: string | undefined;
               let bgColor: string | undefined;
 
-              const parts = spec.split(',').map(s => s.trim());
-              const fontStyles: string[] = [];
               for (const part of parts) {
                 if (part.startsWith('.')) {
-                  fontStyles.push(part.slice(1));
+                  const fontToken = part.slice(1).trim();
+                  if (isSemanticToken(fontToken)) {
+                    fontStyles.push(fontToken);
+                  }
                 } else if (part.toLowerCase().startsWith('bg:')) {
                   const bg = part.slice(3).trim();
-                  if (!bg.startsWith('#') && !bg.startsWith('rgb') && !bg.startsWith('hsl')) {
+                  if (isSemanticToken(bg)) {
                     bgColor = bg;
                   }
+                } else if (part.toLowerCase().startsWith('color:')) {
+                  const col = part.slice(6).trim();
+                  if (isSemanticToken(col)) {
+                    colorName = col;
+                  }
                 } else if (part.length > 0) {
-                  if (!part.startsWith('#') && !part.startsWith('rgb') && !part.startsWith('hsl')) {
+                  if (isSemanticToken(part)) {
                     colorName = part;
                   }
                 }
@@ -165,17 +181,23 @@ export class MarkdownInlineHandler {
                 fontStyle = fontStyles.join(' ');
               }
 
-              spans.push({
-                type: 'customStyle',
-                content: innerText,
-                fontStyle,
-                colorName,
-                ...(bgColor ? { bgColor } : {}),
-                children
-              });
+              if (fontStyle || colorName || bgColor) {
+                flushBuffer();
+                const innerText = text.slice(closeBrace + 1, closingTag);
+                const children = this.parse(innerText);
 
-              i = closingTag + 2;
-              continue;
+                spans.push({
+                  type: 'customStyle',
+                  content: innerText,
+                  fontStyle,
+                  colorName,
+                  ...(bgColor ? { bgColor } : {}),
+                  children
+                });
+
+                i = closingTag + 2;
+                continue;
+              }
             }
           }
         }
