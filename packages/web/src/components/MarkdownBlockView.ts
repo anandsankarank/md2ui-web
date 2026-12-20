@@ -23,17 +23,29 @@ import { MarkdownCustomStyleRegistry } from '../custom/MarkdownCustomStyleRegist
 
 function isSafeUrl(url?: string): boolean {
   if (!url) return false;
-  const lower = url.trim().toLowerCase();
+  const cleaned = url.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  const lower = cleaned.toLowerCase();
   if (lower === '#' || lower === '' || lower === 'about:blank') return false;
   if (
-    lower.startsWith('javascript:') ||
-    lower.startsWith('vbscript:') ||
-    lower.startsWith('data:text/html') ||
-    lower.startsWith('file:')
+    (cleaned.startsWith('/') && !cleaned.startsWith('//')) ||
+    cleaned.startsWith('./') ||
+    cleaned.startsWith('../') ||
+    cleaned.startsWith('?') ||
+    (cleaned.startsWith('#') && cleaned.length > 1)
   ) {
-    return false;
+    return true;
   }
-  return true;
+  try {
+    const parsed = new URL(cleaned);
+    return (
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'mailto:' ||
+      parsed.protocol === 'tel:'
+    );
+  } catch {
+    return !cleaned.includes(':');
+  }
 }
 
 export interface RenderBlockOptions {
@@ -88,7 +100,7 @@ export class MarkdownBlockView {
         const customHeadingClass = classNames[headingKey] || classNames.heading;
         const inlineClass = block.attributes?.customClass ? String(block.attributes.customClass) : '';
         heading.className = `mdui-heading mdui-h${level} ${customHeadingClass || ''} ${inlineClass}`.trim();
-        const rawText = block.spans ? block.spans.map(s => s.text || '').join(' ').trim() : '';
+        const rawText = block.spans ? block.spans.map(s => s.content || '').join(' ').trim() : '';
         if (rawText) {
           const slug = rawText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
           if (slug) heading.id = slug;

@@ -139,8 +139,18 @@ packages/
 
 ## 🚀 Quick Start
 
+### Install (Public Beta)
+
+```bash
+# Web Component (<a-mdui>) + Core parser
+npm install @a-mdui/web@beta
+
+# React wrapper + hooks
+npm install @a-mdui/react@beta @a-mdui/web@beta
+```
+
 ### Vanilla Web Components (`<a-mdui>`)
-{% raw %}
+
 ```html
 <script type="module" src="@a-mdui/web"></script>
 <link rel="stylesheet" href="@a-mdui/web/styles/tokens.css">
@@ -174,10 +184,9 @@ Total: {{qty * 49.99 | currency}}
   });
 </script>
 ```
-{% endraw %}
 
 ### React / Next.js
-{% raw %}
+
 ```tsx
 import { MarkdownView, useMarkdownState } from '@a-mdui/react';
 import '@a-mdui/web/styles/tokens.css';
@@ -198,7 +207,6 @@ export function Dashboard() {
   );
 }
 ```
-{% endraw %}
 
 ---
 

@@ -1,7 +1,8 @@
 {
   "name": "@a-mdui/web",
-  "version": "1.0.0",
-  "description": "Web Component and adaptive responsive layout engine for MarkdownUI with full styling customization",
+  "version": "0.1.0-beta.1",
+  "description": "Web Component (<a-mdui>) and adaptive responsive layout engine for A-MarkdownUI with full styling customization",
+  "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,10 +11,37 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./bundle.js": "./dist/a-mdui.bundle.js",
+    "./bundle.css": "./dist/a-mdui.bundle.css",
     "./styles/*": "./src/styles/*"
   },
+  "files": [
+    "dist",
+    "src/styles",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "a-mdui",
+    "markdown-ui",
+    "mdui",
+    "web-components",
+    "generative-ui",
+    "sdui"
+  ],
+  "author": "Anand Sankaran",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anandsankarank/md2ui-web.git",
+    "directory": "packages/web"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
   "dependencies": {
-    "@a-mdui/core": "^1.0.0"
+    "@a-mdui/core": "^0.1.0-beta.1"
   },
   "scripts": {
     "build": "tsc -b"

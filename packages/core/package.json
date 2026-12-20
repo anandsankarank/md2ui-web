@@ -1,7 +1,8 @@
 {
   "name": "@a-mdui/core",
-  "version": "1.0.0",
-  "description": "Zero-dependency pure TypeScript streaming parser, AST models, and reactive evaluation engine for MarkdownUI",
+  "version": "0.1.0-beta.1",
+  "description": "Zero-dependency pure TypeScript streaming parser, AST models, and reactive evaluation engine for A-MarkdownUI",
+  "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,6 +11,30 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "a-mdui",
+    "markdown-ui",
+    "mdui",
+    "sdui",
+    "parser",
+    "ast"
+  ],
+  "author": "Anand Sankaran",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anandsankarank/md2ui-web.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
   },
   "scripts": {
     "build": "tsc -b",

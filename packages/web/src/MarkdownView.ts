@@ -112,6 +112,17 @@ export class MarkdownView extends HTMLElement {
 
   private handleWindowStreamMessage = (e: MessageEvent) => {
     if (!e.data || typeof e.data !== 'object') return;
+    const streamMode = this.getAttribute('allow-window-stream');
+    if (streamMode === null || streamMode === 'false') return;
+    const allowedOrigin = this.getAttribute('stream-origin');
+    if (allowedOrigin) {
+      if (e.origin !== allowedOrigin) return;
+    } else {
+      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+      if (!currentOrigin || currentOrigin === 'null' || e.origin !== currentOrigin) {
+        return;
+      }
+    }
     if (e.data.type === 'a-mdui:stream-chunk' && typeof e.data.chunk === 'string') {
       this.appendStreamChunk(e.data.chunk);
     } else if (e.data.type === 'a-mdui:stream-content' && typeof e.data.content === 'string') {
@@ -826,9 +837,26 @@ export class MarkdownView extends HTMLElement {
         }));
       } else if (tr.type === 'url') {
         const rawUrl = tr.payload || '';
-        const url = TemplateInterpolator.interpolate(rawUrl, this._values).trim();
-        const lowerUrl = url.toLowerCase();
-        if (lowerUrl.startsWith('javascript:') || lowerUrl.startsWith('vbscript:') || lowerUrl.startsWith('data:text/html')) {
+        const url = TemplateInterpolator.interpolate(rawUrl, this._values).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+        const isRelative =
+          (url.startsWith('/') && !url.startsWith('//')) ||
+          url.startsWith('./') ||
+          url.startsWith('../') ||
+          url.startsWith('#');
+        let isAllowedUrl = isRelative;
+        if (!isAllowedUrl && url) {
+          try {
+            const parsed = new URL(url);
+            isAllowedUrl =
+              parsed.protocol === 'https:' ||
+              parsed.protocol === 'http:' ||
+              parsed.protocol === 'mailto:' ||
+              parsed.protocol === 'tel:';
+          } catch {
+            isAllowedUrl = false;
+          }
+        }
+        if (!isAllowedUrl) {
           console.warn('[A-MDUI] Blocked unsafe action URL scheme:', url);
           return;
         }

@@ -1,13 +1,13 @@
 {
   "name": "a-mdui-monorepo",
-  "version": "1.0.0",
+  "version": "0.1.0-beta.1",
   "private": true,
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build": "tsc -b && npm run build:bundle",
-    "build:bundle": "esbuild packages/web/src/bundle.ts --bundle --minify --format=iife --global-name=AMarkdownUI --outfile=dist/a-mdui.bundle.js",
+    "build:bundle": "esbuild packages/web/src/bundle.ts --bundle --minify --format=iife --global-name=AMarkdownUI --outfile=dist/a-mdui.bundle.js && node -e \"const fs=require('fs');fs.mkdirSync('packages/web/dist',{recursive:true});for(const f of ['a-mdui.bundle.js','a-mdui.bundle.css']){if(fs.existsSync('dist/'+f))fs.copyFileSync('dist/'+f,'packages/web/dist/'+f);}\"",
     "test": "vitest run",
     "typecheck": "tsc -b"
   },

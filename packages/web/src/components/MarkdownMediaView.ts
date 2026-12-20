@@ -1,16 +1,49 @@
 import { ParsedBlock } from '@a-mdui/core';
 
-function isSafeMediaUrl(targetUrl: string): boolean {
+function isSafeMediaUrl(targetUrl: string, allowRasterDataUri: boolean = true): boolean {
   if (!targetUrl) return false;
-  const lower = targetUrl.trim().toLowerCase();
-  return !lower.startsWith('javascript:') && !lower.startsWith('vbscript:') && !lower.startsWith('data:text/html');
+  const cleaned = targetUrl.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  if (!cleaned) return false;
+  if (
+    (cleaned.startsWith('/') && !cleaned.startsWith('//')) ||
+    cleaned.startsWith('./') ||
+    cleaned.startsWith('../')
+  ) {
+    return true;
+  }
+  if (allowRasterDataUri && /^data:image\/(png|jpeg|jpg|gif|webp|avif);base64,/i.test(cleaned)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(cleaned);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' || parsed.protocol === 'blob:';
+  } catch {
+    return !cleaned.includes(':');
+  }
+}
+
+function isSafeEmbedUrl(targetUrl: string): boolean {
+  if (!targetUrl) return false;
+  const cleaned = targetUrl.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 export class MarkdownMediaView {
   static render(block: ParsedBlock, customClass?: string): HTMLElement {
     const mediaType = block.mediaType || 'image';
     const rawUrl = block.mediaUrl || '';
-    const url = isSafeMediaUrl(rawUrl) ? rawUrl : '';
+    const url = mediaType === 'embed'
+      ? (isSafeEmbedUrl(rawUrl) ? rawUrl : '')
+      : (isSafeMediaUrl(rawUrl, mediaType === 'image') ? rawUrl : '');
     const alt = block.altText || '';
     const attrs = block.attributes || {};
 
