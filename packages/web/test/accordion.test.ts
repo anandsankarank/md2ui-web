@@ -9,7 +9,9 @@ import { defaultTheme } from '../src/styles/themes.js';
 
 describe('Accordion Subsystem (^^^)', () => {
   it('correctly parses and renders the FAQ accordions in Sample.mdui', () => {
-    const filePath = path.resolve(__dirname, '../../../apps/demo/mdui/Sample.mdui');
+    const filePath = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui/Sample.mdui'))
+      ? path.resolve(__dirname, '../../../apps/demo/mdui/Sample.mdui')
+      : path.resolve(__dirname, '../../../../../samples/mdui/Sample.mdui');
     const content = fs.readFileSync(filePath, 'utf8');
 
     const view = new MarkdownView();

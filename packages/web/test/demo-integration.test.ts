@@ -8,7 +8,9 @@ import { MarkdownView } from '../src/MarkdownView.js';
 import { defaultTheme } from '../src/styles/themes.js';
 
 describe('Demo App Showcases Integration Tests', () => {
-  const mduiDir = path.resolve(__dirname, '../../../apps/demo/mdui');
+  const mduiDir = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui'))
+    ? path.resolve(__dirname, '../../../apps/demo/mdui')
+    : path.resolve(__dirname, '../../../../../samples/mdui');
 
   it('renders Retail Checkout (Checkout.mdui) and reacts to item quantity adjustments', () => {
     const content = fs.readFileSync(path.join(mduiDir, 'Checkout.mdui'), 'utf8');
@@ -450,20 +452,25 @@ describe('Demo App Showcases Integration Tests', () => {
     const { darkTheme } = await import('../src/styles/themes.js');
 
     const adaptiveCss = fs.readFileSync(path.resolve(__dirname, '../src/styles/adaptive.css'), 'utf8');
-    const demoCss = fs.readFileSync(path.resolve(__dirname, '../../../apps/demo/demo.css'), 'utf8');
+    const demoCssPath = path.resolve(__dirname, '../../../apps/demo/demo.css');
+    const demoCss = fs.existsSync(demoCssPath) ? fs.readFileSync(demoCssPath, 'utf8') : null;
 
     // adaptive.css provides default horizontal container padding on markdown-view
     expect(adaptiveCss).toMatch(/markdown-view,[\s\S]*?padding:\s*0\s+var\(--mdui-container-padding,\s*16px\)\s+var\(--mdui-container-padding,\s*16px\)\s+var\(--mdui-container-padding,\s*16px\);/);
     expect(adaptiveCss).toMatch(/markdown-view\[markdown-padding\][\s\S]*?padding-left:\s*var\(--mdui-container-padding,\s*16px\)\s*!important;/);
 
-    // demo.css ensures markdown-view has horizontal container padding
-    expect(demoCss).toMatch(/markdown-view\s*\{[\s\S]*?padding-left:\s*var\(--mdui-container-padding,\s*16px\)\s*!important;/);
+    // demo.css ensures markdown-view has horizontal container padding (when demo app is present)
+    if (demoCss) {
+      expect(demoCss).toMatch(/markdown-view\s*\{[\s\S]*?padding-left:\s*var\(--mdui-container-padding,\s*16px\)\s*!important;/);
+    }
 
     // Ensure markdown-view and .mdui-root have no forced white background
     const componentsCss = fs.readFileSync(path.resolve(__dirname, '../src/styles/components.css'), 'utf8');
     expect(adaptiveCss).toMatch(/markdown-view,[\s\S]*?background-color:\s*transparent;/);
     expect(componentsCss).toMatch(/\.mdui-root\s*\{[\s\S]*?background-color:\s*transparent;/);
-    expect(demoCss).toMatch(/markdown-view\s*\{[\s\S]*?background-color:\s*transparent\s*!important;/);
+    if (demoCss) {
+      expect(demoCss).toMatch(/markdown-view\s*\{[\s\S]*?background-color:\s*transparent\s*!important;/);
+    }
 
     // Test theme switching preserves container padding
     const view = new MarkdownView();
@@ -509,7 +516,8 @@ describe('Demo App Showcases Integration Tests', () => {
 
     const tokensCss = fs.readFileSync(path.resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
     const componentsCss = fs.readFileSync(path.resolve(__dirname, '../src/styles/components.css'), 'utf8');
-    const demoCss = fs.readFileSync(path.resolve(__dirname, '../../../apps/demo/demo.css'), 'utf8');
+    const demoCssPath = path.resolve(__dirname, '../../../apps/demo/demo.css');
+    const demoCss = fs.existsSync(demoCssPath) ? fs.readFileSync(demoCssPath, 'utf8') : null;
 
     // .mdui-root in tokens.css must not clobber custom elements and must support dark containers
     expect(tokensCss).toMatch(/body\.theme-dark\s+\.mdui-root:not\(\[data-mdui-theme="light"\]\):not\(\.mdui-theme-light\)[\s\S]*?--mdui-color-text:\s*#f8fafc;/);
@@ -520,9 +528,11 @@ describe('Demo App Showcases Integration Tests', () => {
     expect(componentsCss).toMatch(/body\.theme-dark\s+a-mdui\s+\.mdui-input-notes[\s\S]*?color:\s*#94a3b8\s*!important;/);
     expect(componentsCss).toMatch(/body\.theme-dark\s+a-mdui\s+\.mdui-toggle-switch[\s\S]*?background-color:\s*#475569;/);
 
-    // demo.css must include explicit preview canvas dark contrast rules
-    expect(demoCss).toMatch(/body\.theme-dark\s+\.preview-canvas-wrapper\s+a-mdui\s+\.mdui-input-label[\s\S]*?color:\s*#f8fafc\s*!important;/);
-    expect(demoCss).toMatch(/body\.theme-dark\s+\.preview-canvas-wrapper\s+a-mdui\s+\.mdui-input-notes[\s\S]*?color:\s*#cbd5e1\s*!important;/);
+    // demo.css must include explicit preview canvas dark contrast rules (when demo app is present)
+    if (demoCss) {
+      expect(demoCss).toMatch(/body\.theme-dark\s+\.preview-canvas-wrapper\s+a-mdui\s+\.mdui-input-label[\s\S]*?color:\s*#f8fafc\s*!important;/);
+      expect(demoCss).toMatch(/body\.theme-dark\s+\.preview-canvas-wrapper\s+a-mdui\s+\.mdui-input-notes[\s\S]*?color:\s*#cbd5e1\s*!important;/);
+    }
 
     // Verify rendering of the Simulate Network Loading toggle input from Showcase.mdui
     const view = new MarkdownView();

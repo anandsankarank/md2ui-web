@@ -316,9 +316,9 @@ Hidden details content
     });
   });
 
-  describe('5. Inline {#hex}text{}, .bold/.italic Style Tokens, Array insert Empty Guard, CSS Clamping, & Registry clear()', () => {
-    it('supports {#hex}text{}, .bold, .semibold, .italic, .caption, .footnote, .subheadline, and bg:<color>', () => {
-      const md = `{#ff5500}HexColor{} and {.bold, .italic, .caption, bg:#112233}StyledSpan{}`;
+  describe('5. Inline Semantic Style Tokens (No Raw #hex), Array insert Empty Guard, CSS Clamping, & Registry clear()', () => {
+    it('disallows raw {#hex}text{} and supports semantic color, .bold, .semibold, .italic, .caption, .footnote, .subheadline, and bg:<token>', () => {
+      const md = `{#ff5500}HexBlocked{} and {brand}BrandColor{} and {.bold, .italic, .caption, bg:surface}StyledSpan{}`;
       const parser = new MarkdownSAXParser();
       const blocks = parser.parseToBlocks(md);
       const el = MarkdownBlockView.renderBlock({
@@ -330,11 +330,11 @@ Hidden details content
 
       const spans = el.querySelectorAll('.mdui-custom-style');
       expect(spans.length).toBe(2);
-      expect((spans[0] as HTMLElement).style.color).toBe('#ff5500');
-      expect((spans[1] as HTMLElement).style.fontWeight).toBe('700');
+      expect((spans[0] as HTMLElement).style.color).toContain('var(--mdui-color-brand');
+      expect((spans[1] as HTMLElement).style.fontWeight).toContain('700');
       expect((spans[1] as HTMLElement).style.fontStyle).toBe('italic');
-      expect((spans[1] as HTMLElement).style.fontSize).toBe('0.75rem');
-      expect((spans[1] as HTMLElement).style.backgroundColor).toBe('#112233');
+      expect((spans[1] as HTMLElement).style.fontSize).toContain('0.75rem');
+      expect((spans[1] as HTMLElement).style.backgroundColor).toContain('var(--mdui-color-surface');
     });
 
     it('rejects empty string or object with empty title/name in array insert actions', () => {

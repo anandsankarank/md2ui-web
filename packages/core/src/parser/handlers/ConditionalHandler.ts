@@ -61,7 +61,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
       let content = trimmed.slice(3).trim();
       const isBranchLine =
         this.conditionalStack.length > 0 &&
-        (/^(?:case|default|else:?)\s*$/i.test(content));
+        (/^(?:case\b|default:?$|else:?$)/i.test(content));
 
       if (!isBranchLine) {
         context.closeImplicitBlocks();

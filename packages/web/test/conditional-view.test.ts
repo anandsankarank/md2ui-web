@@ -9,7 +9,9 @@ import { defaultTheme } from '../src/styles/themes.js';
 
 describe('Conditional Views (|||)', () => {
   it('correctly parses and renders AlbumSample.mdui conditional views with all filters selected', () => {
-    const filePath = path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui');
+    const filePath = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui'))
+      ? path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui')
+      : path.resolve(__dirname, '../../../../../samples/mdui/AlbumSample.mdui');
     const content = fs.readFileSync(filePath, 'utf8');
 
     const view = new MarkdownView();
@@ -37,7 +39,9 @@ describe('Conditional Views (|||)', () => {
   });
 
   it('correctly filters albums when albumFilter is set to a single member in AlbumSample.mdui', () => {
-    const filePath = path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui');
+    const filePath = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui'))
+      ? path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui')
+      : path.resolve(__dirname, '../../../../../samples/mdui/AlbumSample.mdui');
     const content = fs.readFileSync(filePath, 'utf8');
 
     const view = new MarkdownView();
@@ -70,7 +74,9 @@ describe('Conditional Views (|||)', () => {
   });
 
   it('renders the else branch when albumFilter is empty in AlbumSample.mdui', () => {
-    const filePath = path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui');
+    const filePath = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui'))
+      ? path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui')
+      : path.resolve(__dirname, '../../../../../samples/mdui/AlbumSample.mdui');
     const content = fs.readFileSync(filePath, 'utf8');
 
     const view = new MarkdownView();

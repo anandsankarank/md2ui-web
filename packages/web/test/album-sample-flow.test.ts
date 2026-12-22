@@ -8,7 +8,9 @@ import { defaultTheme } from '../src/styles/themes.js';
 
 describe('AlbumSample.mdui Member Filter Flow Layout', () => {
   it('renders member filter inside flow layout properly', () => {
-    const filePath = path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui');
+    const filePath = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui'))
+      ? path.resolve(__dirname, '../../../apps/demo/mdui/AlbumSample.mdui')
+      : path.resolve(__dirname, '../../../../../samples/mdui/AlbumSample.mdui');
     const content = fs.readFileSync(filePath, 'utf8');
     const parser = new MarkdownSAXParser();
     const blocks = parser.parseToBlocks(content);

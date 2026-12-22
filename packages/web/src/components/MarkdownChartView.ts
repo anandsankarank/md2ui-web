@@ -316,7 +316,11 @@ export class MarkdownChartView {
 
     const updateTooltip = (point: ChartDataPoint, barX: number, barY: number) => {
       const pct = ((point.value / total) * 100).toFixed(1);
-      const valStr = escapeHtml(point.formattedValue || (Number.isFinite(point.value) ? point.value.toLocaleString() : String(point.value)));
+      const isPlainRawNumber = Boolean(point.formattedValue && /^-?\d+(?:\.\d+)?$/.test(point.formattedValue.trim()));
+      const displayVal = (!point.formattedValue || isPlainRawNumber) && Number.isFinite(point.value)
+        ? point.value.toLocaleString()
+        : (point.formattedValue || String(point.value));
+      const valStr = escapeHtml(displayVal);
       const safeLabel = escapeHtml(point.label);
       tooltip.innerHTML = `
         <div class="mdui-chart-tooltip-header">${safeLabel}</div>

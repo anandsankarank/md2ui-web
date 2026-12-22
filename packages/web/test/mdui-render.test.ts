@@ -7,7 +7,9 @@ import { MarkdownBlockView } from '../src/components/MarkdownBlockView.js';
 import { defaultTheme } from '../src/styles/themes.js';
 
 describe('Render all .mdui files to DOM', () => {
-  const mduiDir = path.resolve(__dirname, '../../../apps/demo/mdui');
+  const mduiDir = fs.existsSync(path.resolve(__dirname, '../../../apps/demo/mdui'))
+    ? path.resolve(__dirname, '../../../apps/demo/mdui')
+    : path.resolve(__dirname, '../../../../../samples/mdui');
   const files = fs.readdirSync(mduiDir).filter(f => f.endsWith('.mdui'));
 
   for (const file of files) {

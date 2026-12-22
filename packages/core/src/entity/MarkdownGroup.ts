@@ -337,7 +337,15 @@ export class MarkdownGroupHelper {
       }
     }
 
-    const compoundStyles = style.split(/[+,]/).map(s => s.trim()).filter(Boolean);
+    const compoundStyles = style.split(/[+,]/).map(s => {
+      const part = s.trim();
+      const gridMatch = part.match(/^grid\((\d+)\)$/i);
+      if (gridMatch) {
+        attributes.columns = gridMatch[1];
+        return 'grid';
+      }
+      return part;
+    }).filter(Boolean);
     const isCustomStyle = !isKnown && !compoundStyles.every(s => knownArchetypes.includes(s) || knownArchetypes.includes(s.toLowerCase()));
     if (condition && !attributes.if) {
       attributes.if = condition;
