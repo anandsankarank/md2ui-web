@@ -236,7 +236,9 @@ export class MarkdownInlineHandler {
               }
             }
 
-            const isActionScheme = /^(action:|event:|open-panel:|panel:|set:|submit:|submit$|https?:|>>>)/.test(url) || attrStr.length > 0;
+            const isActionScheme =
+              /^(action:|event:|open-panel:|panel:|set:|toggle:|clear:|insert:|push:|insert-item:|remove:|delete:|remove-item:|copy:|clipboard:|open-url:|url:|submit:|submit\(|submit$|https?:|>>>)/i.test(url.trim()) ||
+              attrStr.length > 0;
 
             if (isActionScheme) {
               const parsedTrigger = MarkdownActionHelper.parseTrigger(url);

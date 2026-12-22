@@ -1157,7 +1157,7 @@ export class MarkdownChartView {
         tooltip.innerHTML = `
           <div class="mdui-chart-tooltip-header">${safeLabel}</div>
           <div class="mdui-chart-tooltip-body">
-            <span class="mdui-chart-tooltip-val">${safeVal} ms</span>
+            <span class="mdui-chart-tooltip-val">${safeVal}</span>
           </div>
         `;
         const leftPct = (p.x / width) * 100;
@@ -1245,16 +1245,16 @@ export class MarkdownChartView {
       text.setAttribute('y', String(height - 10));
       text.setAttribute('text-anchor', 'middle');
       text.setAttribute('class', `mdui-chart-x-label ${isSelected ? 'active' : ''}`);
-      text.textContent = `${p.label}%`;
+      text.textContent = p.label;
       svg.appendChild(text);
 
       circle.addEventListener('mouseenter', () => {
         const safeLabel = escapeHtml(p.label);
         const safeVal = escapeHtml(String(p.value));
         tooltip.innerHTML = `
-          <div class="mdui-chart-tooltip-header">Load: ${safeLabel}%</div>
+          <div class="mdui-chart-tooltip-header">${safeLabel}</div>
           <div class="mdui-chart-tooltip-body">
-            <span class="mdui-chart-tooltip-val">Efficiency: ${safeVal}%</span>
+            <span class="mdui-chart-tooltip-val">${safeVal}</span>
           </div>
         `;
         const leftPct = (p.x / width) * 100;

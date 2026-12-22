@@ -224,4 +224,41 @@ Welcome member
     expect(blocks[2].group?.condition).toBe('!(isGuest)');
     expect(blocks[2].condition).toBe('!(isGuest)');
   });
+
+  it('preserves ISO dates, hyphenated slugs, and quoted parens in @var declarations', () => {
+    const md = `
+@dob(1979-06-21)
+@taskId(task-1)
+@note("hello (world)")
+@price(10)
+@qty(3)
+@total(price * qty)
+    `.trim();
+
+    const p = new MarkdownSAXParser();
+    p.parseToBlocks(md);
+    const vars = p.getVariables();
+    expect(vars.dob).toBe('1979-06-21');
+    expect(vars.taskId).toBe('task-1');
+    expect(vars.note).toBe('hello (world)');
+    expect(vars.total).toBe(30);
+  });
+
+  it('preserves --- dividers and quoted commas in announce inside ||| switch blocks', () => {
+    const md = `
+||| switch orderState
+case confirmed [announce: "Order confirmed, ID #123"]:
+### Confirmed
+---
+Thanks!
+|||
+    `.trim();
+
+    const blocks = parser.parseToBlocks(md);
+    expect(blocks.length).toBe(1);
+    expect(blocks[0].isSwitch).toBe(true);
+    const branch = blocks[0].switchCases?.[0];
+    expect(branch?.announce).toBe('Order confirmed, ID #123');
+    expect(branch?.children.some(c => c.kind === 'divider')).toBe(true);
+  });
 });

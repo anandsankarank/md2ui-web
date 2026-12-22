@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import '@a-mdui/web';
-import { MarkdownView as WebMarkdownView, MarkdownPaddingValue, CustomBlockRenderer } from '@a-mdui/web';
+import { MarkdownView as WebMarkdownView, MarkdownPaddingValue, CustomBlockRenderer, MarkdownCustomStyleRegistry } from '@a-mdui/web';
 import { MarkdownTheme, MarkdownAction, MarkdownElementKind } from '@a-mdui/core';
 
 const BUILTIN_ELEMENT_KINDS = new Set([
@@ -50,19 +50,26 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({
   markdownPadding
 }) => {
   const ref = useRef<WebMarkdownView | null>(null);
+  const registryRef = useRef<MarkdownCustomStyleRegistry | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
     if (customComponents !== undefined) {
-      el.customRegistry.clear();
+      // Use a per-instance registry instead of mutating globalCustomStyleRegistry
+      if (!registryRef.current) {
+        registryRef.current = new MarkdownCustomStyleRegistry();
+      }
+      const instanceRegistry = registryRef.current;
+      instanceRegistry.clear();
       for (const [name, renderer] of Object.entries(customComponents)) {
-        el.customRegistry.register(name, renderer);
+        instanceRegistry.register(name, renderer);
         if (BUILTIN_ELEMENT_KINDS.has(name.toLowerCase())) {
-          el.customRegistry.override(name, renderer);
+          instanceRegistry.override(name, renderer);
         }
       }
+      el.registry = instanceRegistry;
       el.render();
     }
     if (content !== undefined) el.content = content;

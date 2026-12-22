@@ -46,9 +46,24 @@ export class DataVariableHandler implements MarkdownLineHandler {
   }
 
   private countParens(str: string): void {
+    let inQuote: string | null = null;
     for (let i = 0; i < str.length; i++) {
-      if (str[i] === '(') this.openParens++;
-      else if (str[i] === ')') this.openParens--;
+      const ch = str[i];
+      if (inQuote) {
+        if (ch === '\\') {
+          i++; // skip escaped char inside quoted string
+        } else if (ch === inQuote) {
+          inQuote = null;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        inQuote = ch;
+      } else if (ch === '(') {
+        this.openParens++;
+      } else if (ch === ')') {
+        this.openParens--;
+      }
     }
   }
 
@@ -74,7 +89,17 @@ export class DataVariableHandler implements MarkdownLineHandler {
           has: (_, prop: string) => context.getVariable(prop) !== undefined
         });
 
-        const hasOperatorsOrCalls = /[+\-*/%?:<>=]|case\(|round\(|floor\(|ceil\(|\.count|\.length|\.completedCount|\.pendingCount/.test(fullStr);
+        // Do not misparse ISO 8601 dates (e.g. 1979-06-21, 2026-12-20T10:00:00Z) or
+        // bare hyphenated identifiers/slugs (e.g. task-1, ship-ground) as arithmetic subtraction.
+        const isIsoDate = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(fullStr);
+        const isHyphenSlug =
+          /^[a-zA-Z][\w]*(?:-[a-zA-Z0-9_]+)+$/.test(fullStr) &&
+          context.getVariable(fullStr.split('-')[0]) === undefined;
+
+        const hasOperatorsOrCalls =
+          !isIsoDate &&
+          !isHyphenSlug &&
+          /[+\-*/%?:<>=]|case\(|round\(|floor\(|ceil\(|\.count|\.length|\.completedCount|\.pendingCount/.test(fullStr);
         const referencesExistingVar = Boolean(context.getVariable(fullStr) !== undefined);
 
         if (hasOperatorsOrCalls || referencesExistingVar) {

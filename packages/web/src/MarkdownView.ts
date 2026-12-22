@@ -439,10 +439,9 @@ export class MarkdownView extends HTMLElement {
           this.contains(activeEl) &&
           (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
         if (!hasFocusedInput && !this._isUserTouching) {
-          const changed = this.recomputeVariables();
-          if (changed) {
-            this.updateLiveBindings();
-          }
+          this.recomputeVariables();
+          // Always refresh live countdown / relativeTime DOM bindings every second
+          this.updateLiveBindings();
         }
       }, 1000);
       this.activeTimers.push(timerId);
@@ -792,17 +791,17 @@ export class MarkdownView extends HTMLElement {
       ? action.trigger.triggers
       : [action.trigger];
 
-    // Run state mutations (set, toggle) first so submit / custom events dispatch with updated state
-    const sortedTriggers = [
-      ...allTriggers.filter(t => t.type === 'set' || t.type === 'toggle'),
-      ...allTriggers.filter(t => t.type !== 'set' && t.type !== 'toggle')
-    ];
-
-    for (const tr of sortedTriggers) {
+    // RFC §8.2: Execute composite triggers strictly in authored sequence with early exit on submit validation failure
+    for (const tr of allTriggers) {
       if (tr.type === 'submit') {
         let scopedFields: string[] | undefined;
         if (action.attributes?.variables) {
-          scopedFields = action.attributes.variables.split(',').map(s => s.trim());
+          scopedFields = action.attributes.variables.split(',').map(s => s.trim()).filter(Boolean);
+        } else if (tr.payload) {
+          const parenMatch = tr.payload.match(/\(([^)]+)\)/);
+          if (parenMatch) {
+            scopedFields = parenMatch[1].split(',').map(s => s.trim()).filter(Boolean);
+          }
         }
 
         const validationRes = this.validateForm(scopedFields);

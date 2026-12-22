@@ -151,32 +151,41 @@ export class MarkdownActionView {
         }
       }
 
-      const triggersToRun = action.trigger.triggers && action.trigger.triggers.length > 0
-        ? action.trigger.triggers
-        : [action.trigger];
+      // Interpolate trigger payloads/assignments against current (possibly loop-scoped) state
+      const resolveSingleTrigger = (tr: MarkdownAction['trigger']): MarkdownAction['trigger'] => {
+        if (!handlers.state) return tr;
+        const interpolateVal = (val: string): string =>
+          val.includes('{{') ? TemplateInterpolator.interpolate(val, handlers.state!) : val;
 
-      // RFC §8.2: Sequential execution with early exit on failure
-      for (const tr of triggersToRun) {
-        // Submit trigger: validate form; if validation fails, abort sequence!
-        if (tr.type === 'submit') {
-          let scopedFields: string[] | undefined;
-          if (action.attributes?.variables) {
-            scopedFields = action.attributes.variables.split(',').map(s => s.trim());
-          }
-
-          if (handlers.validateForm) {
-            const validationRes = handlers.validateForm(scopedFields);
-            if (!validationRes.valid) {
-              // Early-exit: abort execution of all subsequent triggers
-              handlers.onAction(action);
-              return;
-            }
+        const nextPayload = tr.payload ? interpolateVal(tr.payload) : tr.payload;
+        let nextAssignments = tr.assignments;
+        if (tr.assignments) {
+          nextAssignments = {};
+          for (const [k, v] of Object.entries(tr.assignments)) {
+            const resolvedKey = interpolateVal(k);
+            nextAssignments[resolvedKey] = typeof v === 'string' ? interpolateVal(v) : v;
           }
         }
+        return {
+          ...tr,
+          payload: nextPayload,
+          ...(nextAssignments ? { assignments: nextAssignments } : {})
+        };
+      };
 
-      }
+      const resolvedTrigger: MarkdownAction['trigger'] = action.trigger.triggers && action.trigger.triggers.length > 0
+        ? {
+            ...resolveSingleTrigger(action.trigger),
+            triggers: action.trigger.triggers.map(resolveSingleTrigger)
+          }
+        : resolveSingleTrigger(action.trigger);
 
-      handlers.onAction(action);
+      const resolvedAction: MarkdownAction = {
+        ...action,
+        trigger: resolvedTrigger
+      };
+
+      handlers.onAction(resolvedAction);
     });
 
     return btn;

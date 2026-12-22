@@ -4,6 +4,7 @@ interface ConditionalFrame {
   condition: string;
   isSwitch: boolean;
   inElse: boolean;
+  expectingCaseHeader: boolean;
 }
 
 export class ConditionalHandler implements MarkdownLineHandler {
@@ -18,14 +19,20 @@ export class ConditionalHandler implements MarkdownLineHandler {
     if (this.conditionalStack.length > 0) {
       const top = this.conditionalStack[this.conditionalStack.length - 1];
       if (trimmed === 'else:' || trimmed === 'else') return true;
+      if (!top.isSwitch && /^announce:\s*/i.test(trimmed)) return true;
       if (top.isSwitch) {
         if (/^case\b/i.test(trimmed)) return true;
         if (/^default:?$/i.test(trimmed)) return true;
         if (/^after:\s*/i.test(trimmed)) return true;
         if (/^announce:\s*/i.test(trimmed)) return true;
         if (/^transition:\s*/i.test(trimmed)) return true;
-        if (trimmed === '---') return true;
+        if (trimmed === '---' && top.expectingCaseHeader) return true;
         if (/^\[(?:after:\s*)?[\d.]+\s*(?:s|ms)\s*->\s*[\w.]+\]$/i.test(trimmed)) return true;
+        // Once any non-header body line appears inside a switch case, stop treating `---`
+        // as a case frontmatter separator so nested cards, actions, and dividers keep their `---`.
+        if (trimmed.length > 0) {
+          top.expectingCaseHeader = false;
+        }
       }
     }
     return false;
@@ -87,17 +94,18 @@ export class ConditionalHandler implements MarkdownLineHandler {
         let inlineAnnounce: string | undefined;
 
         if (!isSwitch) {
-          const bracketMatch = condition.match(/\[announce:\s*["']?([^"'\],]+)["']?\]/i);
+          const bracketMatch = condition.match(/\[announce:\s*(?:"([^"]*)"|'([^']*)'|([^,\]]+))\]/i);
           if (bracketMatch) {
-            inlineAnnounce = bracketMatch[1].trim();
-            condition = condition.replace(/\[announce:\s*["']?[^"'\],]+["']?\]/i, '').trim();
+            inlineAnnounce = (bracketMatch[1] ?? bracketMatch[2] ?? bracketMatch[3] ?? '').trim();
+            condition = condition.replace(/\[announce:\s*(?:"[^"]*"|'[^']*'|[^,\]]+)\]/i, '').trim();
           }
         }
 
         this.conditionalStack.push({
           condition,
           isSwitch,
-          inElse: false
+          inElse: false,
+          expectingCaseHeader: isSwitch
         });
 
         context.emitTag({
@@ -129,8 +137,9 @@ export class ConditionalHandler implements MarkdownLineHandler {
         return true;
       }
 
-      // Switch: ignore/consume `---` separator lines after case frontmatter
-      if (top.isSwitch && branchTrimmed === '---') {
+      // Switch: ignore/consume `---` separator lines only immediately after case frontmatter
+      if (top.isSwitch && branchTrimmed === '---' && top.expectingCaseHeader) {
+        top.expectingCaseHeader = false;
         return true;
       }
 
@@ -158,6 +167,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
       // Switch: case <value>: or case: <value> or case <value> [attributes]:
       if (top.isSwitch && /^case\b/i.test(branchTrimmed)) {
         context.closeImplicitBlocks();
+        top.expectingCaseHeader = true;
         const caseMatch = branchTrimmed.match(/^case:?\s+([^:\[]+)(?:\[(.*?)\])?(?::)?$/i);
         let caseVal = caseMatch ? caseMatch[1].trim().replace(/^['"]|['"]$/g, '') : branchTrimmed.replace(/^case:?\s*/i, '').trim().replace(/:$/, '');
         let afterAttr: string | undefined;
@@ -167,8 +177,8 @@ export class ConditionalHandler implements MarkdownLineHandler {
           const attrStr = caseMatch[2];
           const afterM = attrStr.match(/after:\s*([^\],]+)/i) || attrStr.match(/([\d.]+\s*(?:s|ms)\s*->\s*[\w.]+)/i);
           if (afterM) afterAttr = afterM[1].trim();
-          const annM = attrStr.match(/announce:\s*["']?([^"'\],]+)["']?/i);
-          if (annM) announceAttr = annM[1].trim();
+          const annM = attrStr.match(/announce:\s*(?:"([^"]*)"|'([^']*)'|([^,\]]+))/i);
+          if (annM) announceAttr = (annM[1] ?? annM[2] ?? annM[3] ?? '').trim();
         }
 
         context.emitTag({
@@ -217,6 +227,7 @@ export class ConditionalHandler implements MarkdownLineHandler {
       // Switch: default:
       if (top.isSwitch && /^default:?$/i.test(branchTrimmed)) {
         context.closeImplicitBlocks();
+        top.expectingCaseHeader = true;
         context.emitTag({
           name: 'conditional',
           isStart: true,
